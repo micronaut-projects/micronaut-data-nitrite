@@ -3,7 +3,7 @@
 [![Maven Central](https://img.shields.io/maven-central/v/io.micronaut.data/micronaut-data-nitrite.svg?label=Maven%20Central)](https://central.sonatype.com/artifact/io.micronaut.data/micronaut-data-nitrite)
 [![Build Status](https://github.com/micronaut-projects/micronaut-data-nitrite/actions/workflows/gradle.yml/badge.svg)](https://github.com/micronaut-projects/micronaut-data-nitrite/actions/workflows/gradle.yml)
 [![Quality Gate Status](https://sonarcloud.io/api/project_badges/measure?project=micronaut-projects_micronaut-data-nitrite&metric=alert_status)](https://sonarcloud.io/summary/new_code?id=micronaut-projects_micronaut-data-nitrite)
-[![Revved up by Develocity](https://img.shields.io/badge/Revved%20up%20by-Develocity-06A0CE?logo=Gradle&labelColor=02303A)](https://ge.micronaut.io/scans)
+[![Revved up by Develocity](https://img.shields.io/badge/Revved%20up%20by-Develocity-06A0CE?logo=Gradle&labelColor=02303A)](https://develocity.micronaut.io/scans)
 
 Micronaut Data Nitrite brings Micronaut Data repositories to the
 [Nitrite](https://nitrite.dizitart.com/) embedded document database. The database runs inside your
