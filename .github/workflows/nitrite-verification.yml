@@ -17,12 +17,12 @@ jobs:
         backend: [all, rocksdb]
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
-      - uses: graalvm/setup-graalvm@5298d94fb55a4f185c602eeac5de1b553882abe2 # v1
+      - uses: graalvm/setup-graalvm@aa9f8f0403ea5923f3136e7d965d41f98c28ac37 # v1
         with:
           distribution: graalvm
           java-version: '25'
           github-token: ${{ secrets.GITHUB_TOKEN }}
-      - uses: gradle/actions/setup-gradle@9c971963bec38e04b3d30dcc455b5382be2fdbfb # v6
+      - uses: gradle/actions/setup-gradle@8da46b539cd8fe6ab27ca75128919a18d757604c # v6
       - name: Select GraalVM with jenv
         run: |
           git clone --depth 1 --branch 0.6.0 https://github.com/jenv/jenv.git "$RUNNER_TEMP/jenv"
@@ -43,7 +43,7 @@ jobs:
         run: jenv exec ./gradlew :micronaut-data-nitrite-native-tests:nativeTestCompile -PnativeBackend=${{ matrix.backend }} --no-daemon
       - name: Execute native verification tests
         run: jenv exec ./gradlew :micronaut-data-nitrite-native-tests:nativeCheck -PnativeBackend=${{ matrix.backend }} --no-daemon
-      - uses: actions/upload-artifact@043fb46d1a93c77aae656e7c1c64a875d1fc6a0a # v7
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7
         if: always()
         with:
           name: nitrite-verification-results-${{ matrix.backend }}
