@@ -15,34 +15,40 @@
  */
 package io.micronaut.data.nitrite.runtime;
 
-import io.micronaut.core.annotation.Introspected;
-import io.micronaut.data.intercept.RepositoryMethodKey;
+import io.micronaut.aop.InterceptedMethod;
+import io.micronaut.aop.InterceptorBean;
+import io.micronaut.aop.MethodInterceptor;
+import io.micronaut.aop.MethodInvocationContext;
+import io.micronaut.core.annotation.Internal;
+import io.micronaut.core.annotation.Nullable;
+import io.micronaut.data.annotation.search.HybridSearchMethod;
 import io.micronaut.data.model.search.SearchCapability;
 import io.micronaut.data.model.search.SearchQuery;
 import io.micronaut.data.model.search.UnsupportedSearchFeatureException;
-import io.micronaut.data.operations.RepositoryOperations;
-import io.micronaut.data.runtime.intercept.criteria.SearchQueryInterceptor;
-import jakarta.inject.Singleton;
-import io.micronaut.aop.MethodInvocationContext;
+import io.micronaut.data.nitrite.annotation.NitriteRepository;
+import io.micronaut.data.runtime.convert.DataConversionService;
+
+import java.util.Arrays;
 
 /**
- * Adds Nitrite's unsupported vector-search check to the shared query interceptor.
+ * Rejects vector requests before the shared search interceptor validates the vector property.
  */
-@Introspected
-@Singleton
-final class NitriteSearchQueryInterceptor extends SearchQueryInterceptor {
+@InterceptorBean(NitriteRepository.class)
+@Internal
+final class NitriteSearchQueryInterceptor implements MethodInterceptor<Object, Object> {
+    private final DataConversionService conversionService;
 
-    NitriteSearchQueryInterceptor(RepositoryOperations operations) {
-        super(operations);
+    NitriteSearchQueryInterceptor(DataConversionService conversionService) {
+        this.conversionService = conversionService;
     }
 
     @Override
-    public Object intercept(RepositoryMethodKey methodKey, MethodInvocationContext<Object, Object> context) {
-        for (Object parameter : context.getParameterValues()) {
-            if (parameter instanceof SearchQuery query && query.getVector() != null) {
-                throw new UnsupportedSearchFeatureException(SearchCapability.VECTOR, "Nitrite");
-            }
+    public @Nullable Object intercept(MethodInvocationContext<Object, Object> context) {
+        if (context.hasAnnotation(HybridSearchMethod.class)
+            || Arrays.stream(context.getParameterValues()).anyMatch(value -> value instanceof SearchQuery query && query.getVector() != null)) {
+            return InterceptedMethod.of(context, conversionService)
+                .handleException(new UnsupportedSearchFeatureException(SearchCapability.VECTOR, "Nitrite"));
         }
-        return super.intercept(methodKey, context);
+        return context.proceed();
     }
 }

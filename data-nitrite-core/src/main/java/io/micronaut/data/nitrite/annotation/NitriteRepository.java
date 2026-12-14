@@ -15,6 +15,7 @@
  */
 package io.micronaut.data.nitrite.annotation;
 
+import io.micronaut.aop.Around;
 import io.micronaut.context.annotation.AliasFor;
 import io.micronaut.data.annotation.Repository;
 import io.micronaut.data.annotation.RepositoryConfiguration;
@@ -59,6 +60,7 @@ import java.lang.annotation.Target;
 @Target(ElementType.TYPE)
 @Documented
 @Repository
+@Around
 @DocumentProcessorRequired
 public @interface NitriteRepository {
 

@@ -55,16 +55,16 @@ final class NitriteCrudOperations {
                        NitriteOperationsHelper helper) {
         /*
          * Nitrite's WriteResult deliberately reports zero when the update document contains no
-         * mutable fields (for example, an identity-only update), although the filter did match a
-         * document. Jakarta Data CRUD counts the matched entity, so inspect the match separately.
+         * mutable fields (for example, a document containing only the Nitrite key). That case
+         * counts the matching entity without writing. All other updates use Nitrite's atomic
+         * match and write so a concurrent version change cannot be reported as a success.
          */
-        helper.logFind(collection.getName(), identityFilter);
-        if (collection.find(identityFilter).firstOrNull() != null) {
-            helper.logUpdate(collection.getName(), identityFilter, document);
-            collection.update(identityFilter, document, UpdateOptions.updateOptions(false));
-            return 1;
+        if (document.size() == 0 || (document.size() == 1 && document.hasId())) {
+            helper.logFind(collection.getName(), identityFilter);
+            return exists(collection, identityFilter) ? 1 : 0;
         }
-        return 0;
+        helper.logUpdate(collection.getName(), identityFilter, document);
+        return collection.update(identityFilter, document, UpdateOptions.updateOptions(false)).getAffectedCount();
     }
 
     /**

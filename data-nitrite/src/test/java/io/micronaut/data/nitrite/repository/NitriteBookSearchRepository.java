@@ -16,8 +16,15 @@
 package io.micronaut.data.nitrite.repository;
 
 import io.micronaut.data.nitrite.annotation.NitriteRepository;
+import io.micronaut.data.model.search.SearchResults;
+import io.micronaut.data.search.tck.entities.Book;
 import io.micronaut.data.search.tck.repositories.BookSearchRepository;
+
+import java.util.List;
 
 @NitriteRepository
 public interface NitriteBookSearchRepository extends BookSearchRepository {
+    SearchResults<Book> searchByDescriptionSearchPhrase(String phrase);
+
+    List<Book> findByTitleSearchPrefix(String prefix);
 }

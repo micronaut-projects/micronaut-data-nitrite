@@ -45,6 +45,6 @@ final class NitriteSearchCapabilities implements SearchCapabilities {
         if (!entity.getAnnotationMetadata().hasAnnotation(Searchable.class) || TextSearchSupport.searchFields(entity).isEmpty()) {
             return Set.of();
         }
-        return EnumSet.of(SearchCapability.FIELD_SCOPE);
+        return EnumSet.of(SearchCapability.FIELD_SCOPE, SearchCapability.PHRASE, SearchCapability.PREFIX);
     }
 }

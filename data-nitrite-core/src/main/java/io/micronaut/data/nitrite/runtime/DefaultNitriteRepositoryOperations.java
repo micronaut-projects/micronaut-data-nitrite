@@ -60,7 +60,9 @@ import io.micronaut.data.nitrite.runtime.query.NitritePreparedQuery;
 import io.micronaut.data.nitrite.runtime.query.NitriteQueryBinder;
 import io.micronaut.data.nitrite.runtime.query.NitriteQueryParser;
 import io.micronaut.data.nitrite.runtime.query.NitriteStoredQuery;
+import io.micronaut.data.nitrite.runtime.query.NitriteTextSearch;
 import io.micronaut.data.nitrite.runtime.query.ast.CompiledNitriteFilter;
+import io.micronaut.data.nitrite.runtime.query.ast.NitriteFilterAST;
 import io.micronaut.data.nitrite.runtime.read.CursorWindow;
 import io.micronaut.data.nitrite.runtime.read.NitriteFind;
 import io.micronaut.data.nitrite.runtime.read.NitriteQueryExecutor;
@@ -91,6 +93,7 @@ import org.dizitart.no2.collection.FindOptions;
 import org.dizitart.no2.collection.NitriteCollection;
 import org.dizitart.no2.collection.NitriteId;
 import org.dizitart.no2.filters.Filter;
+import org.dizitart.no2.index.IndexType;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 
@@ -105,6 +108,7 @@ import java.util.UUID;
 import java.util.concurrent.atomic.AtomicLong;
 import java.util.function.Predicate;
 import java.util.function.Supplier;
+import java.util.stream.Collectors;
 import java.util.stream.Stream;
 import java.util.stream.StreamSupport;
 
@@ -245,7 +249,10 @@ public final class DefaultNitriteRepositoryOperations extends AbstractRepository
                 .distinct()
                 .toList();
         };
-        builderRef[0] = new NitriteFilterBuilder(entityMapper, subQueryExecutor);
+        builderRef[0] = new NitriteFilterBuilder(entityMapper, subQueryExecutor, type -> getCollection(type).listIndices().stream()
+            .filter(index -> IndexType.FULL_TEXT.equals(index.getIndexType()))
+            .map(index -> index.getFields().getFieldNames().getFirst())
+            .collect(Collectors.toUnmodifiableSet()));
         return builderRef[0];
     }
 
@@ -949,12 +956,17 @@ public final class DefaultNitriteRepositoryOperations extends AbstractRepository
      */
     @Override
     public <T, R> @Nullable R findOne(@NonNull final PreparedQuery<T, R> q) {
+        NitritePreparedQuery<T, R> prepared = getNitritePreparedQuery(q);
         if (SearchResults.class.isAssignableFrom(q.getResultType())) {
+            NitriteFilterAST.SearchNode match = NitriteFilterAST.scoredSearch(prepared.getCompiledFilter());
+            NitriteTextSearch search = match == null ? null : match.bindSearch(
+                ensureJsonParamsForFilter(prepared.getFilterMap(), q.getParameterArray(), buildJsonParameterValues(q)),
+                buildNamedParameterValues(q));
             @SuppressWarnings("unchecked")
-            R results = (R) queryExecutor.findSearchResults(q, getNitritePreparedQuery(q));
+            R results = (R) queryExecutor.findSearchResults(q, prepared, search, match == null ? List.of() : match.fields());
             return results;
         }
-        R result = queryExecutor.findOne(q, getNitritePreparedQuery(q));
+        R result = queryExecutor.findOne(q, prepared);
         // Projected scalar results (e.g. LocalDate, Instant) come back as raw numbers from Nitrite.
         // Convert them here before the framework interceptor calls ConversionService on them.
         if (!(result instanceof Number)) {

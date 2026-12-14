@@ -30,19 +30,17 @@ import io.micronaut.data.exceptions.OptimisticLockException;
 import io.micronaut.data.model.Limit;
 import io.micronaut.data.model.Pageable;
 import io.micronaut.data.model.PersistentPropertyPath;
+import io.micronaut.data.model.Sort;
 import io.micronaut.data.model.query.JoinPath;
+import io.micronaut.data.model.search.MatchMode;
 import io.micronaut.data.model.search.SearchQuery;
-import io.micronaut.data.model.search.SearchQueryParser;
 import io.micronaut.data.model.search.SearchResult;
 import io.micronaut.data.model.search.SearchResults;
-import io.micronaut.data.model.search.SearchTerm;
-import io.micronaut.data.model.search.TextSearchSupport;
 import io.micronaut.data.model.runtime.PreparedQuery;
 import io.micronaut.data.model.runtime.QueryParameterBinding;
 import io.micronaut.data.model.runtime.RuntimePersistentEntity;
 import io.micronaut.data.model.runtime.RuntimePersistentProperty;
 import io.micronaut.data.model.runtime.StoredQuery;
-import io.micronaut.data.annotation.search.SearchWeight;
 import io.micronaut.data.model.vector.search.Score;
 import io.micronaut.data.nitrite.model.query.NitriteInternalKeys;
 import io.micronaut.data.nitrite.model.query.NitriteQueryOperators;
@@ -60,6 +58,7 @@ import io.micronaut.data.nitrite.runtime.query.GeneratedQueryParser;
 import io.micronaut.data.nitrite.runtime.query.NitriteFilterBuilder;
 import io.micronaut.data.nitrite.runtime.query.NitritePreparedQuery;
 import io.micronaut.data.nitrite.runtime.query.NitriteQueryParser;
+import io.micronaut.data.nitrite.runtime.query.NitriteTextSearch;
 import org.dizitart.no2.collection.Document;
 import org.dizitart.no2.collection.FindOptions;
 import org.dizitart.no2.collection.NitriteCollection;
@@ -297,18 +296,22 @@ public final class NitriteQueryExecutor {
      *
      * @param query the prepared query
      * @param nitriteQuery the Nitrite query
+     * @param search the bound text search, if the stored query has a text match
+     * @param fields the persisted search fields
      * @param <T> the entity type
      * @return the scored search results
      */
-    public <T> SearchResults<T> findSearchResults(PreparedQuery<T, ?> query, NitritePreparedQuery<T, ?> nitriteQuery) {
+    public <T> SearchResults<T> findSearchResults(PreparedQuery<T, ?> query, NitritePreparedQuery<T, ?> nitriteQuery,
+                                                 @Nullable NitriteTextSearch search, List<String> fields) {
         RuntimePersistentEntity<T> entity = (RuntimePersistentEntity<T>) entityFactory.apply(query.getRootEntity());
         NitriteCollection collection = collectionFactory.apply(query.getRootEntity());
         helper.logFind(collection.getName(), nitriteQuery.getNitriteFilter());
-        String searchText = searchText(query.getParameterArray());
+        NitriteTextSearch scoring = search == null
+            ? new NitriteTextSearch(searchText(query.getParameterArray()), MatchMode.ANY) : search;
         List<ScoredDocument<T>> documents = collection.find(nitriteQuery.getNitriteFilter()).toList().stream()
             .map(document -> {
                 T value = Objects.requireNonNull(entityMapper.fromDocument(document, query.getRootEntity()));
-                return new ScoredDocument<>(document, value, score(document, entity, searchText));
+                return new ScoredDocument<>(document, value, scoring.score(document, entity, fields));
             })
             .sorted((left, right) -> compareSearchResults(left, right, query.getSort(), entity))
             .toList();
@@ -338,31 +341,15 @@ public final class NitriteQueryExecutor {
         return "";
     }
 
-    private static <T> double score(Document document, RuntimePersistentEntity<T> entity, String query) {
-        double score = 0;
-        for (SearchTerm term : SearchQueryParser.terms(query)) {
-            if (term.negated()) {
-                continue;
-            }
-            String needle = term.text().toLowerCase(java.util.Locale.ROOT);
-            for (io.micronaut.data.model.PersistentProperty property : TextSearchSupport.searchFields(entity)) {
-                Object value = document.get(property.getPersistedName());
-                if (value instanceof String text && text.toLowerCase(java.util.Locale.ROOT).contains(needle)) {
-                    SearchWeight weight = TextSearchSupport.searchFieldWeight(property.getAnnotationMetadata());
-                    score += weight == null ? SearchWeight.MEDIUM.numericWeight() : weight.numericWeight();
-                }
-            }
-        }
-        return score;
-    }
-
-    private static <T> int compareSearchResults(ScoredDocument<T> left, ScoredDocument<T> right,
-                                                 io.micronaut.data.model.Sort sort,
+    private static <T> int compareSearchResults(ScoredDocument<T> left, ScoredDocument<T> right, Sort sort,
                                                  RuntimePersistentEntity<T> entity) {
         if (!sort.isSorted()) {
-            return Double.compare(right.score(), left.score());
+            int scoreOrder = Double.compare(right.score(), left.score());
+            if (scoreOrder != 0) {
+                return scoreOrder;
+            }
         }
-        for (io.micronaut.data.model.Sort.Order order : sort.getOrderBy()) {
+        for (Sort.Order order : sort.getOrderBy()) {
             var property = entity.getPropertyByName(order.getProperty());
             String field = property == null ? order.getProperty() : property.getPersistedName();
             int compared = compareValues(left.document().get(field), right.document().get(field));
@@ -370,7 +357,15 @@ public final class NitriteQueryExecutor {
                 return order.isAscending() ? compared : -compared;
             }
         }
-        return 0;
+        RuntimePersistentProperty<T> identity = entity.getIdentity();
+        if (identity != null) {
+            String field = identity.getPersistedName();
+            int byIdentity = compareValues(left.document().get(field), right.document().get(field));
+            if (byIdentity != 0) {
+                return byIdentity;
+            }
+        }
+        return left.document().getId().compareTo(right.document().getId());
     }
 
     @SuppressWarnings({"rawtypes", "unchecked"})
@@ -388,9 +383,6 @@ public final class NitriteQueryExecutor {
             return comparable.compareTo(right);
         }
         return left.toString().compareTo(right.toString());
-    }
-
-    private record ScoredDocument<T>(Document document, T entity, double score) {
     }
 
     private <R> @Nullable R updateResult(PreparedQuery<?, R> q, NitritePreparedQuery<?, R> nq) {
@@ -513,6 +505,7 @@ public final class NitriteQueryExecutor {
                                         FindOptions findOptions,
                                         long cursorLimit,
                                         @Nullable NitriteSortPlan sortPlan) {
+        NitriteFind.preserveTextSort(filter, findOptions);
         RecordStream<Document> stream = CursorWindow.limit(coll.find(filter, findOptions), cursorLimit);
         if (sortPlan == null) {
             return stream;
@@ -1219,5 +1212,8 @@ public final class NitriteQueryExecutor {
      * @param field the aggregated property name
      */
     private record AggregationCall(String function, String field) {
+    }
+
+    private record ScoredDocument<T>(Document document, T entity, double score) {
     }
 }

@@ -20,8 +20,6 @@ import io.micronaut.core.annotation.Nullable;
 import io.micronaut.data.model.runtime.RuntimePersistentEntity;
 import io.micronaut.data.model.runtime.RuntimePersistentProperty;
 import io.micronaut.data.model.search.MatchMode;
-import io.micronaut.data.model.search.SearchQueryParser;
-import io.micronaut.data.model.search.SearchTerm;
 import io.micronaut.data.nitrite.model.query.NitriteInternalKeys;
 import io.micronaut.data.nitrite.runtime.mapping.NitriteEntityMapper;
 import io.micronaut.data.nitrite.runtime.query.ast.CompiledNitriteFilter;
@@ -35,6 +33,8 @@ import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
 import java.util.Objects;
+import java.util.Set;
+import java.util.function.Function;
 import java.util.regex.Pattern;
 
 import static io.micronaut.data.nitrite.model.query.NitriteQueryOperators.ALL;
@@ -101,6 +101,7 @@ public final class NitriteFilterBuilder {
     private final SpatialFilterFactory spatialFactory;
     private final AssociationFilterResolver assocResolver;
     private final Map<String, OperatorHandler> operatorRegistry;
+    private final Function<Class<?>, Set<String>> indexedSearchFields;
 
     /**
      * Create a new filter builder.
@@ -118,7 +119,20 @@ public final class NitriteFilterBuilder {
      * @param subQueryExecutor the sub-query executor for auto-join on associations
      */
     public NitriteFilterBuilder(NitriteEntityMapper entityMapper, @Nullable SubQueryExecutor subQueryExecutor) {
+        this(entityMapper, subQueryExecutor, entityType -> Set.of());
+    }
+
+    /**
+     * Create a filter builder that can use full-text indexes.
+     *
+     * @param entityMapper the entity mapper
+     * @param subQueryExecutor the sub-query executor for auto-join on associations
+     * @param indexedSearchFields the persisted fields with a full-text index for an entity
+     */
+    public NitriteFilterBuilder(NitriteEntityMapper entityMapper, @Nullable SubQueryExecutor subQueryExecutor,
+                               Function<Class<?>, Set<String>> indexedSearchFields) {
         this.entityMapper = entityMapper;
+        this.indexedSearchFields = indexedSearchFields;
         this.valueResolver = new ValueResolver(entityMapper);
         this.spatialFactory = new SpatialFilterFactory(entityMapper, valueResolver);
         this.assocResolver = new AssociationFilterResolver(
@@ -177,12 +191,12 @@ public final class NitriteFilterBuilder {
             case NOT -> value instanceof Map<?, ?> map
                 ? new NitriteFilterAST.NotNode((NitriteFilterAST) compile(entity, toStringObjectMap(map))) : null;
             case EXPR -> value instanceof Map<?, ?> map && map.size() == 1 ? compileExpressionEntry(entity, map) : null;
-            case SEARCH -> compileSearchEntry(value);
+            case SEARCH -> compileSearchEntry(entity, value);
             default -> compileFieldFilter(entity, key, value);
         };
     }
 
-    private @Nullable NitriteFilterAST compileSearchEntry(@Nullable Object value) {
+    private @Nullable NitriteFilterAST compileSearchEntry(RuntimePersistentEntity<?> entity, @Nullable Object value) {
         if (!(value instanceof Map<?, ?> map)
             || !(map.get("fields") instanceof List<?> fields)
             || !(map.get("mode") instanceof String mode)) {
@@ -193,7 +207,8 @@ public final class NitriteFilterBuilder {
             return null;
         }
         MatchMode matchMode = MatchMode.valueOf(mode);
-        return new NitriteFilterAST.SearchNode(fieldNames, valueResolver.compileValue(map.get("query")), matchMode);
+        return new NitriteFilterAST.SearchNode(fieldNames, () -> indexedSearchFields.apply(entity.getIntrospection().getBeanType()),
+            valueResolver.compileValue(map.get("query")), matchMode);
     }
 
     private List<NitriteFilterAST> compileChildren(RuntimePersistentEntity<?> entity, List<?> children) {
