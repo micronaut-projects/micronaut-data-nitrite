@@ -44,6 +44,8 @@ public final class NitriteQueryOperators {
     public static final String EMPTY = "$empty";
     /** Text search operator. */
     public static final String TEXT = "$text";
+    /** Portable full-text query node. */
+    public static final String SEARCH = "$search";
     /** All operator for array matching. */
     public static final String ALL = "$all";
 

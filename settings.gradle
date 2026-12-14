@@ -13,6 +13,11 @@ rootProject.name = 'data-nitrite-parent'
 
 dependencyResolutionManagement {
     repositories {
+        mavenLocal {
+            content {
+                includeGroup 'io.micronaut.data'
+            }
+        }
         mavenCentral()
     }
 }
@@ -47,6 +52,7 @@ micronautBuild {
     importMicronautCatalog("boms-micronaut-data")
     importMicronautCatalog("micronaut-kotlin")
     importMicronautCatalog("micronaut-serde")
+    importMicronautCatalog("micronaut-sourcegen")
     importMicronautCatalog("micronaut-sql")
     importMicronautCatalog("micronaut-testresources")
     importMicronautCatalog("micronaut-validation")

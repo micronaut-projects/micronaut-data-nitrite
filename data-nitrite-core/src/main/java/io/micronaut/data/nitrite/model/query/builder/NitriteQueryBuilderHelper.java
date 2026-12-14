@@ -22,6 +22,7 @@ import io.micronaut.data.annotation.Relation;
 import io.micronaut.data.annotation.sql.JoinColumn;
 import io.micronaut.data.model.Association;
 import io.micronaut.data.model.PersistentEntity;
+import io.micronaut.data.model.PersistentProperty;
 import io.micronaut.data.model.PersistentPropertyPath;
 import io.micronaut.data.model.jpa.criteria.PersistentEntityRoot;
 import io.micronaut.data.model.jpa.criteria.impl.CriteriaUtils;
@@ -30,7 +31,11 @@ import io.micronaut.data.model.jpa.criteria.impl.expression.UnaryExpression;
 import io.micronaut.data.model.jpa.criteria.impl.selection.AliasedSelection;
 import io.micronaut.data.model.jpa.criteria.impl.selection.CompoundSelection;
 import io.micronaut.data.model.query.JoinPath;
+import io.micronaut.data.model.search.SearchCapability;
+import io.micronaut.data.model.search.TextSearchSupport;
+import io.micronaut.data.model.search.UnsupportedSearchFeatureException;
 import io.micronaut.data.nitrite.model.query.NitriteQueryOperators;
+import jakarta.persistence.criteria.Expression;
 import jakarta.persistence.criteria.Selection;
 
 import java.util.ArrayList;
@@ -248,6 +253,19 @@ final class NitriteQueryBuilderHelper {
             case CompoundSelection<?> compound -> {
                 for (Selection<?> item : compound.getCompoundSelectionItems()) {
                     buildProjection(item, group, projectionObj, countObj);
+                }
+            }
+            case io.micronaut.data.model.jpa.criteria.impl.expression.FunctionExpression<?> functionExpression -> {
+                if ("MN_VECTOR_SCORE".equalsIgnoreCase(functionExpression.getName())) {
+                    throw new UnsupportedOperationException("Nitrite does not support vector search.");
+                }
+                if ("MN_SEARCH_HIGHLIGHT".equalsIgnoreCase(functionExpression.getName())) {
+                    Expression<?> field = functionExpression.getExpressions().getFirst();
+                    PersistentProperty property = CriteriaUtils.requireProperty(field).getPropertyPath().getProperty();
+                    if (!TextSearchSupport.isSearchField(property.getAnnotationMetadata())) {
+                        throw new IllegalArgumentException("Property '" + property.getName() + "' is not a @SearchField");
+                    }
+                    throw new UnsupportedSearchFeatureException(SearchCapability.HIGHLIGHT, "Nitrite");
                 }
             }
             default -> {

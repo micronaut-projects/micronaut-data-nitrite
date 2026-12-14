@@ -82,6 +82,8 @@ dependencies {
     testImplementation mnData.jakarta.data.api
 
     testImplementation libs.micronaut.data.runtime
+    testImplementation libs.micronaut.data.search.tck
+    testImplementation platform(libs.micronaut.sourcegen)
     testImplementation mn.micronaut.inject.groovy
     testImplementation mn.micronaut.inject.java.test
     testImplementation mnTest.micronaut.test.spock

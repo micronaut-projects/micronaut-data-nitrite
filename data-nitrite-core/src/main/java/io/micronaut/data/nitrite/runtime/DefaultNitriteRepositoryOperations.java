@@ -37,6 +37,7 @@ import io.micronaut.data.model.runtime.PagedQuery;
 import io.micronaut.data.model.runtime.PreparedQuery;
 import io.micronaut.data.model.runtime.RuntimeAssociation;
 import io.micronaut.data.model.runtime.RuntimeEntityRegistry;
+import io.micronaut.data.model.search.SearchResults;
 import io.micronaut.data.model.runtime.RuntimePersistentEntity;
 import io.micronaut.data.model.runtime.RuntimePersistentProperty;
 import io.micronaut.data.model.runtime.StoredQuery;
@@ -948,6 +949,11 @@ public final class DefaultNitriteRepositoryOperations extends AbstractRepository
      */
     @Override
     public <T, R> @Nullable R findOne(@NonNull final PreparedQuery<T, R> q) {
+        if (SearchResults.class.isAssignableFrom(q.getResultType())) {
+            @SuppressWarnings("unchecked")
+            R results = (R) queryExecutor.findSearchResults(q, getNitritePreparedQuery(q));
+            return results;
+        }
         R result = queryExecutor.findOne(q, getNitritePreparedQuery(q));
         // Projected scalar results (e.g. LocalDate, Instant) come back as raw numbers from Nitrite.
         // Convert them here before the framework interceptor calls ConversionService on them.

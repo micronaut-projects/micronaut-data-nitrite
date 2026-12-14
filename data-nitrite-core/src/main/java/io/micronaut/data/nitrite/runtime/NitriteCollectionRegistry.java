@@ -24,6 +24,7 @@ import io.micronaut.data.model.Embedded;
 import io.micronaut.data.model.runtime.RuntimeAssociation;
 import io.micronaut.data.model.runtime.RuntimePersistentEntity;
 import io.micronaut.data.model.runtime.RuntimePersistentProperty;
+import io.micronaut.data.model.search.TextSearchSupport;
 import io.micronaut.data.nitrite.annotation.FullTextIndex;
 import io.micronaut.data.nitrite.annotation.SpatialIndex;
 import io.micronaut.data.nitrite.conf.NitriteConfiguration;
@@ -209,7 +210,8 @@ final class NitriteCollectionRegistry {
                 }
             }
         }
-        if (property.getAnnotationMetadata().hasAnnotation(FullTextIndex.class)) {
+        if (property.getAnnotationMetadata().hasAnnotation(FullTextIndex.class)
+            || TextSearchSupport.isSearchField(property.getAnnotationMetadata())) {
             try {
                 collection.createIndex(indexOptions(IndexType.FULL_TEXT), property.getPersistedName());
             } catch (Exception e) {

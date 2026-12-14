@@ -19,6 +19,9 @@ import io.micronaut.core.annotation.Internal;
 import io.micronaut.core.annotation.Nullable;
 import io.micronaut.data.model.runtime.RuntimePersistentEntity;
 import io.micronaut.data.model.runtime.RuntimePersistentProperty;
+import io.micronaut.data.model.search.MatchMode;
+import io.micronaut.data.model.search.SearchQueryParser;
+import io.micronaut.data.model.search.SearchTerm;
 import io.micronaut.data.nitrite.model.query.NitriteInternalKeys;
 import io.micronaut.data.nitrite.runtime.mapping.NitriteEntityMapper;
 import io.micronaut.data.nitrite.runtime.query.ast.CompiledNitriteFilter;
@@ -67,6 +70,7 @@ import static io.micronaut.data.nitrite.model.query.NitriteQueryOperators.PROJEC
 import static io.micronaut.data.nitrite.model.query.NitriteQueryOperators.REGEX;
 import static io.micronaut.data.nitrite.model.query.NitriteQueryOperators.RIGHT;
 import static io.micronaut.data.nitrite.model.query.NitriteQueryOperators.SET;
+import static io.micronaut.data.nitrite.model.query.NitriteQueryOperators.SEARCH;
 import static io.micronaut.data.nitrite.model.query.NitriteQueryOperators.SKIP;
 import static io.micronaut.data.nitrite.model.query.NitriteQueryOperators.SORT;
 import static io.micronaut.data.nitrite.model.query.NitriteQueryOperators.STR_LEN_CP;
@@ -173,8 +177,23 @@ public final class NitriteFilterBuilder {
             case NOT -> value instanceof Map<?, ?> map
                 ? new NitriteFilterAST.NotNode((NitriteFilterAST) compile(entity, toStringObjectMap(map))) : null;
             case EXPR -> value instanceof Map<?, ?> map && map.size() == 1 ? compileExpressionEntry(entity, map) : null;
+            case SEARCH -> compileSearchEntry(value);
             default -> compileFieldFilter(entity, key, value);
         };
+    }
+
+    private @Nullable NitriteFilterAST compileSearchEntry(@Nullable Object value) {
+        if (!(value instanceof Map<?, ?> map)
+            || !(map.get("fields") instanceof List<?> fields)
+            || !(map.get("mode") instanceof String mode)) {
+            return null;
+        }
+        List<String> fieldNames = fields.stream().filter(String.class::isInstance).map(String.class::cast).toList();
+        if (fieldNames.isEmpty()) {
+            return null;
+        }
+        MatchMode matchMode = MatchMode.valueOf(mode);
+        return new NitriteFilterAST.SearchNode(fieldNames, valueResolver.compileValue(map.get("query")), matchMode);
     }
 
     private List<NitriteFilterAST> compileChildren(RuntimePersistentEntity<?> entity, List<?> children) {

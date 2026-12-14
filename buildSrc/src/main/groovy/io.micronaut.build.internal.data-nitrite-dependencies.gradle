@@ -1,3 +1,8 @@
 repositories {
+    mavenLocal {
+        content {
+            includeGroup 'io.micronaut.data'
+        }
+    }
     mavenCentral()
 }

@@ -24,6 +24,9 @@ import io.micronaut.core.convert.ConversionService;
 import io.micronaut.data.annotation.Join;
 import io.micronaut.data.annotation.Relation;
 import io.micronaut.data.model.Association;
+import io.micronaut.data.model.search.SearchResult;
+import io.micronaut.data.model.search.SearchResults;
+import io.micronaut.data.model.vector.search.Score;
 import io.micronaut.data.model.jpa.criteria.PersistentEntityCriteriaDelete;
 import io.micronaut.data.model.jpa.criteria.PersistentEntityCriteriaUpdate;
 import io.micronaut.data.model.jpa.criteria.PersistentEntityQuery;
@@ -32,14 +35,23 @@ import io.micronaut.data.model.jpa.criteria.PersistentPropertyPath;
 import io.micronaut.data.model.jpa.criteria.impl.AbstractPersistentEntityCriteriaDelete;
 import io.micronaut.data.model.jpa.criteria.impl.AbstractPersistentEntityCriteriaQuery;
 import io.micronaut.data.model.jpa.criteria.impl.AbstractPersistentEntityCriteriaUpdate;
+import io.micronaut.data.model.jpa.criteria.impl.expression.FunctionExpression;
+import io.micronaut.data.model.jpa.criteria.impl.predicate.ConjunctionPredicate;
+import io.micronaut.data.model.jpa.criteria.impl.predicate.DisjunctionPredicate;
+import io.micronaut.data.model.jpa.criteria.impl.predicate.NegatedPredicate;
 import io.micronaut.data.model.query.BindingParameter;
 import io.micronaut.data.model.query.JoinPath;
+import io.micronaut.data.model.search.SearchQueryParser;
+import io.micronaut.data.model.search.SearchTerm;
 import io.micronaut.data.model.query.builder.QueryBuilder;
 import io.micronaut.data.model.query.builder.QueryParameterBinding;
 import io.micronaut.data.model.query.builder.QueryResult;
 import io.micronaut.data.model.runtime.RuntimeAssociation;
 import io.micronaut.data.model.runtime.RuntimePersistentEntity;
 import io.micronaut.data.model.runtime.RuntimePersistentProperty;
+import io.micronaut.data.model.search.TextSearchSupport;
+import io.micronaut.data.annotation.search.SearchWeight;
+import io.micronaut.data.model.jpa.criteria.impl.predicate.TextMatchPredicate;
 import io.micronaut.data.nitrite.model.query.NitriteQueryOperators;
 import io.micronaut.data.nitrite.model.query.builder.NitriteQueryBuilder;
 import io.micronaut.data.nitrite.model.query.builder.NitriteRuntimeFilter;
@@ -62,6 +74,7 @@ import jakarta.persistence.criteria.CriteriaDelete;
 import jakarta.persistence.criteria.CriteriaQuery;
 import jakarta.persistence.criteria.CriteriaUpdate;
 import jakarta.persistence.criteria.From;
+import jakarta.persistence.criteria.Predicate;
 import jakarta.persistence.criteria.Selection;
 import org.dizitart.no2.collection.Document;
 import org.dizitart.no2.collection.DocumentCursor;
@@ -168,6 +181,22 @@ public final class NitriteCriteriaExecutor {
             return conversionService.convertRequired(count(plan), resultType);
         }
 
+        if (SearchResults.class.isAssignableFrom(resultType)) {
+            DocumentRead searchRead = readDocuments(plan, plan.projectedFields().isEmpty() || plan.innerJoin());
+            String queryText = textQuery(query.getRestriction());
+            List<SearchResult<Object>> results = new ArrayList<>(searchRead.documents().stream()
+                .map(document -> SearchResult.<Object>of(
+                    Objects.requireNonNull(entityMapper.fromDocument(document, plan.entityType())),
+                    new Score(textScore(document, plan.persistentEntity(), queryText))))
+                .toList());
+            if (!query.getOrderList().isEmpty()
+                && query.getOrderList().getFirst().getExpression() instanceof FunctionExpression<?> function
+                && TextSearchSupport.SCORE_FUNCTION.equalsIgnoreCase(function.getName())) {
+                results.sort((left, right) -> Double.compare(right.score().value(), left.score().value()));
+            }
+            return conversionService.convertRequired(SearchResults.<Object>of(results), resultType);
+        }
+
         DocumentRead read = readDocuments(plan, plan.projectedFields().isEmpty() || plan.innerJoin());
         if (read.documents().isEmpty()) {
             return null;
@@ -177,6 +206,57 @@ public final class NitriteCriteriaExecutor {
             fetchRemainingJoins(List.of(result), plan, read.nativeJoinPaths());
         }
         return result;
+    }
+
+    private static String textQuery(@Nullable Predicate predicate) {
+        if (predicate instanceof TextMatchPredicate textMatch) {
+            if (textMatch.getQuery() instanceof BindingParameter parameter) {
+                Object value = parameter.bind(BindingParameter.BindingContext.create()).getValue();
+                return value == null ? "" : value.toString();
+            }
+            return "";
+        }
+        if (predicate instanceof ConjunctionPredicate conjunction) {
+            for (var child : conjunction.getPredicates()) {
+                if (child instanceof Predicate childPredicate) {
+                    String query = textQuery(childPredicate);
+                    if (!query.isEmpty()) {
+                        return query;
+                    }
+                }
+            }
+        } else if (predicate instanceof DisjunctionPredicate disjunction) {
+            for (var child : disjunction.getPredicates()) {
+                if (child instanceof Predicate childPredicate) {
+                    String query = textQuery(childPredicate);
+                    if (!query.isEmpty()) {
+                        return query;
+                    }
+                }
+            }
+        } else if (predicate instanceof NegatedPredicate negated
+            && negated.getNegated() instanceof Predicate childPredicate) {
+            return textQuery(childPredicate);
+        }
+        return "";
+    }
+
+    private static double textScore(Document document, RuntimePersistentEntity<?> entity, String query) {
+        double score = 0;
+        for (SearchTerm term : SearchQueryParser.terms(query)) {
+            if (term.negated()) {
+                continue;
+            }
+            String needle = term.text().toLowerCase(java.util.Locale.ROOT);
+            for (io.micronaut.data.model.PersistentProperty property : TextSearchSupport.searchFields(entity)) {
+                Object value = document.get(property.getPersistedName());
+                if (value instanceof String text && text.toLowerCase(java.util.Locale.ROOT).contains(needle)) {
+                    SearchWeight weight = TextSearchSupport.searchFieldWeight(property.getAnnotationMetadata());
+                    score += weight == null ? SearchWeight.MEDIUM.numericWeight() : weight.numericWeight();
+                }
+            }
+        }
+        return score;
     }
 
     /**

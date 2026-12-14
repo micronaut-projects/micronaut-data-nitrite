@@ -28,11 +28,13 @@ import io.micronaut.data.model.jpa.criteria.IPredicate;
 import io.micronaut.data.model.jpa.criteria.PersistentPropertyPath;
 import io.micronaut.data.model.jpa.criteria.impl.CriteriaUtils;
 import io.micronaut.data.model.jpa.criteria.impl.expression.BinaryExpression;
+import io.micronaut.data.model.jpa.criteria.impl.expression.FunctionExpression;
 import io.micronaut.data.model.jpa.criteria.impl.expression.LiteralExpression;
 import io.micronaut.data.model.query.BindingParameter;
 import io.micronaut.data.model.query.builder.QueryBuilder;
 import io.micronaut.data.model.query.builder.QueryParameterBinding;
 import io.micronaut.data.model.query.builder.QueryResult;
+import io.micronaut.data.model.search.TextSearchSupport;
 import io.micronaut.data.nitrite.model.query.NitriteInternalKeys;
 import io.micronaut.data.nitrite.model.query.NitriteQueryOperators;
 import io.micronaut.data.nitrite.model.query.builder.compile.CompileExpressionHandler;
@@ -378,6 +380,10 @@ public final class NitriteQueryBuilder implements QueryBuilder {
         for (Order order : orders) {
             Sort.Order.NullOrdering nullOrdering = nullOrdering(order);
             Expression<?> expression = order.getExpression();
+            if (expression instanceof FunctionExpression<?> functionExpression
+                && TextSearchSupport.SCORE_FUNCTION.equalsIgnoreCase(functionExpression.getName())) {
+                continue;
+            }
             if (expression instanceof PersistentPropertyPath<?> propertyPath) {
                 keys.add(NitriteSortKey.ofField(
                     NitriteFieldNameResolver.getFieldName(propertyPath.getPropertyPath()),
