@@ -13,7 +13,14 @@ Transactional method using `@Transactional` annotation:
 
 snippet::example.TransactionService[project-base="doc-examples/nitrite-example", source="main", tags="transaction-managed", indent="0"]
 
+[.lang-typescript]
+In TypeScript a transactional method cannot be `async`, because Nitrite transactions belong to one thread. Call methods that are declared on the repository, such as `abstract persist(book: Book): Book`, and not the inherited ones, which return a `Promise` and run on another thread, outside of the transaction.
+
+[.lang-java.lang-kotlin.lang-groovy]
 Manual rollback using `TransactionOperations`:
+
+[.lang-typescript]
+Throw an error to roll back. `TransactionOperations` opens its transaction on another thread, so it cannot be used for this in TypeScript:
 
 snippet::example.TransactionService[project-base="doc-examples/nitrite-example", source="main", tags="transaction-manual-rollback", indent="0"]
 
@@ -31,7 +38,11 @@ Use a writable transaction for repository mutations. This enforcement applies to
 
 === Rollback control
 
+[.lang-java.lang-kotlin.lang-groovy]
 If you need to mark the current transaction rollback-only after some condition, use the `TransactionOperations` helper (`executeWrite`/`executeRead`) to set the status without throwing an exception.
+
+[.lang-typescript]
+In TypeScript a transaction rolls back when its method throws.
 
 === Entity Events
 
