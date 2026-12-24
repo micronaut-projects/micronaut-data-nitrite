@@ -5,7 +5,10 @@ Nitrite updates are applied as partial updates (a document of fields to change).
 
 To implement an update, use the `updateAll` method from https://micronaut-projects.github.io/micronaut-data/latest/api/io/micronaut/data/repository/jpa/JpaSpecificationExecutor.html[JpaSpecificationExecutor]:
 
-snippet::example.PersonRepository[project-base="doc-examples/nitrite-example", source="main", tags="update", indent="0"]
+[.lang-typescript]
+In TypeScript the repository inherits this method, and there is nothing to declare.
+
+snippet::example.PersonRepository[project-base="doc-examples/nitrite-example", source="main", tags="update", indent="0", languages="java,kotlin,groovy"]
 
 Updating specific properties can be done using `jakarta.persistence.criteria.CriteriaUpdate`:
 

@@ -6,7 +6,7 @@ pluginManagement {
 }
 
 plugins {
-    id 'io.micronaut.build.shared.settings' version '8.1.3'
+    id 'io.micronaut.build.shared.settings' version '8.4.0'
 }
 
 rootProject.name = 'data-nitrite-parent'
@@ -37,6 +37,7 @@ gradle.afterProject { proj ->
 include 'doc-examples:nitrite-example-groovy'
 include 'doc-examples:nitrite-example-java'
 include 'doc-examples:nitrite-example-kotlin'
+include 'doc-examples:nitrite-example-typescript'
 include 'benchmarks:benchmark-micronaut-data-nitrite'
 
 enableFeaturePreview 'TYPESAFE_PROJECT_ACCESSORS'
@@ -50,4 +51,6 @@ micronautBuild {
     importMicronautCatalog("micronaut-sql")
     importMicronautCatalog("micronaut-testresources")
     importMicronautCatalog("micronaut-validation")
+    // until Micronaut Core 5.4.0 is released
+    requiresDevelopmentVersion("micronaut-core", "claude/typescript-spike-tsc-api")
 }

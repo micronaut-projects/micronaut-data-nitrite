@@ -62,7 +62,11 @@ Calling `updateTitle` with the current version updates the record and increments
 
 snippet::example.VersionedBookExample[project-base="doc-examples/nitrite-example", source="main", tags="partial-update-version"]
 
+[.lang-java.lang-kotlin.lang-groovy]
 Calling `delete` with the current version removes the record only if the version still matches:
+
+[.lang-typescript]
+Calling `remove` with the current version removes the record only if the version still matches:
 
 snippet::example.VersionedBookExample[project-base="doc-examples/nitrite-example", source="main", tags="partial-delete-version"]
 

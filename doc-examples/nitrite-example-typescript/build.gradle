@@ -1,0 +1,12 @@
+plugins {
+    id "io.micronaut.build.internal.data-nitrite-typescript-example"
+}
+
+dependencies {
+    typescriptCompiler libs.micronaut.data.document.processor
+    typescriptCompiler projects.micronautDataNitrite
+
+    implementation projects.micronautDataNitrite
+    implementation projects.micronautDataNitriteSpatial
+    implementation mnSql.jakarta.persistence.api
+}

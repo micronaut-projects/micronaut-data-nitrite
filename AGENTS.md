@@ -23,7 +23,7 @@ Read [CONTRIBUTING.md](CONTRIBUTING.md) for development setup and pull request r
 ## Documentation
 
 - Guide sources and navigation are in `src/main/docs/guide` and its `toc.yml`.
-- Tagged snippets come from the Java, Kotlin, and Groovy projects in `doc-examples/`; keep them consistent.
+- Tagged snippets come from the Java, Kotlin, Groovy, and TypeScript projects in `doc-examples/`; keep them consistent.
 - Keep the README focused on users, contributor commands in `CONTRIBUTING.md`, and release procedures in `MAINTAINING.md`.
 
 ## Verification

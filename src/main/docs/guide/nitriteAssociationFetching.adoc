@@ -16,6 +16,9 @@ To fetch associations eagerly, use the `@Join` annotation on repository methods:
 
 snippet::example.AuthorRepository[project-base="doc-examples/nitrite-example", source="main", tags="join-example"]
 
+[.lang-typescript]
+In TypeScript the inherited `findById` and `findAll` cannot be declared again with another result type, so the methods with `@Join` have names of their own.
+
 == Lazy by Default
 
 `ONE_TO_MANY` and `MANY_TO_MANY` associations are **lazy-loaded by default** in Nitrite. This means:
