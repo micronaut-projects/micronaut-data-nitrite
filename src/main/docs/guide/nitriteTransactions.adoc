@@ -14,7 +14,7 @@ Transactional method using `@Transactional` annotation:
 snippet::example.TransactionService[project-base="doc-examples/nitrite-example", source="main", tags="transaction-managed", indent="0"]
 
 [.lang-typescript]
-In TypeScript a transactional method cannot be `async`, because Nitrite transactions belong to one thread. Call methods that are declared on the repository, such as `abstract persist(book: Book): Book`, and not the inherited ones, which return a `Promise` and run on another thread, outside of the transaction.
+In TypeScript a transactional method cannot be `async`, because Nitrite transactions belong to one thread. Call methods that are declared on the repository, such as `abstract persist(book: Book): Book`, because they return their result directly. The methods inherited from `CrudRepository` return a `Promise` and run on another thread: what they store is outside of the transaction, and is not rolled back.
 
 [.lang-java.lang-kotlin.lang-groovy]
 Manual rollback using `TransactionOperations`:

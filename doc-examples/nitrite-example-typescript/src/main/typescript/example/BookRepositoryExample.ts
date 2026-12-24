@@ -29,19 +29,18 @@ export class BookRepositoryExample {
         // tag::save[]
         const book = await this.bookRepository.save(new Book("The Stand"));
         // end::save[]
-        const id = book.id!;
 
         // tag::read[]
-        const found = (await this.bookRepository.findById(id)).orElseThrow();
+        const found = (await this.bookRepository.findById(book.id!)).orElseThrow();
         // end::read[]
 
         // tag::update[]
-        this.bookRepository.updateTitle(id, "Changed");
+        this.bookRepository.updateTitle(book.id!, "Changed");
         // end::update[]
-        const changed = (await this.bookRepository.findById(id)).orElseThrow();
+        const changed = (await this.bookRepository.findById(book.id!)).orElseThrow();
 
         // tag::delete[]
-        await this.bookRepository.deleteById(id);
+        await this.bookRepository.deleteById(book.id!);
         // end::delete[]
         return `${found.title} ${changed.title} ${await this.bookRepository.count()}`;
     }

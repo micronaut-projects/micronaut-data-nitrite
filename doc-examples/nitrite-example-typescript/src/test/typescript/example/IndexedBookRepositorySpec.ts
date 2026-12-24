@@ -54,8 +54,10 @@ export class IndexedBookRepositorySpec {
         const maine = new GeometryFactory().createPoint(new Coordinate(-69.0, 45.0));
         await this.repository.saveAll([located("Maine Guide", maine), located("NYC Guide", createLocation())]);
 
-        Assertions.assertTrue(titles(this.nearExample.findNearMaine()).includes("Maine Guide"));
-        Assertions.assertTrue(titles(this.repository.findByLocationNearQuery(maine, 0.5)).includes("Maine Guide"));
+        // New York is about 600 km from there
+        Assertions.assertEquals("Maine Guide", titles(this.nearExample.findNearMaine()));
+        Assertions.assertEquals("Maine Guide", titles(this.repository.findByLocationNearQuery(maine, 100000)));
+        Assertions.assertEquals("Maine Guide,NYC Guide", titles(this.repository.findByLocationNear(maine, 1000000)));
         Assertions.assertEquals("Maine Guide", titles(this.withinExample.findInMaine()));
         Assertions.assertEquals("Maine Guide", titles(this.intersectsExample.findOnLine()));
     }
