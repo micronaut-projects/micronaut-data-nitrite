@@ -163,8 +163,8 @@ public final class NitriteCriteriaExecutor {
             }
             return conversionService.convertRequired(aggregate, resultType);
         }
-        // Handle count queries specially
-        if (Long.class.equals(resultType) || long.class.equals(resultType)) {
+        // Handle count queries specially; a projected property can be a Long too, and is not a count
+        if (plan.projectedFields().isEmpty() && (Long.class.equals(resultType) || long.class.equals(resultType))) {
             String queryStr = plan.queryString();
             if (queryStr != null && queryStr.contains(NitriteQueryOperators.GROUP)) {
                 String fieldPath = queryParser.extractGroupFieldPath(plan.parsedQuery());

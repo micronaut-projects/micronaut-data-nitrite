@@ -1,9 +1,12 @@
 package io.micronaut.data.nitrite
 
+import io.micronaut.data.exceptions.NonUniqueResultException
 import io.micronaut.data.model.Pageable
 import io.micronaut.data.model.Sort
 import io.micronaut.data.nitrite.model.CriteriaPerson
+import io.micronaut.data.nitrite.model.TimestampedRecord
 import io.micronaut.data.nitrite.repository.ProjectionPersonRepository
+import io.micronaut.data.nitrite.repository.TimestampedRecordRepository
 import io.micronaut.data.nitrite.runtime.DefaultNitriteRepositoryOperations
 import io.micronaut.data.nitrite.runtime.mapping.NitriteEntityMapper
 import io.micronaut.data.nitrite.runtime.query.GeneratedQueryParser
@@ -23,6 +26,9 @@ class NitriteDistinctProjectionSpec extends Specification {
     ProjectionPersonRepository repository
 
     @Inject
+    TimestampedRecordRepository timestampedRepository
+
+    @Inject
     DefaultNitriteRepositoryOperations operations
 
     def setup() {
@@ -37,6 +43,7 @@ class NitriteDistinctProjectionSpec extends Specification {
     }
 
     def cleanup() {
+        timestampedRepository.deleteAll()
         repository.deleteAll()
     }
 
@@ -133,6 +140,37 @@ class NitriteDistinctProjectionSpec extends Specification {
         expect:
         operations.findAll(query) == ["Ada", "Bob", "Cleo"]
         operations.findAll(query, 1, 1) == ["Bob"]
+
+        when:
+        query.limit(0)
+
+        then:
+        operations.findAll(query).isEmpty()
+    }
+
+    void "a single Long projection returns the value and not a count"() {
+        given:
+        timestampedRepository.saveAll([new TimestampedRecord("a"), new TimestampedRecord("b")])
+        def cb = operations.criteriaBuilder
+        def query = cb.createQuery(Long)
+        query.select(query.from(TimestampedRecord).get("version")).distinct(distinct)
+        def count = cb.createQuery(Long)
+        count.select(cb.count(count.from(TimestampedRecord)))
+
+        expect:
+        operations.findOne(query) == 0L
+        operations.findOne(count) == 2L
+
+        where:
+        distinct << [true, false]
+    }
+
+    void "a single distinct result is rejected when there are several values"() {
+        when:
+        repository.findDistinctNameByNameLike("%")
+
+        then:
+        thrown(NonUniqueResultException)
     }
 
     void "distinct applies to the combination of the selected values"() {

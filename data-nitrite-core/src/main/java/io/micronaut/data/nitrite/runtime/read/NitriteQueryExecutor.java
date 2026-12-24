@@ -229,7 +229,8 @@ public final class NitriteQueryExecutor {
         boolean bounded = limit.maxResults() > 0;
         if (isDistinct(nq, projectedFields)) {
             helper.logFind(coll.getName(), filter);
-            RecordStream<Document> rows = readDistinct(coll, filter, nq, sortKeys, limit, projectedFields);
+            // A second distinct row is enough to know that the result is not unique.
+            RecordStream<Document> rows = readDistinct(coll, filter, nq, sortKeys, limit, projectedFields, 2);
             return mapOne(bounded ? firstResult(rows) : singleResult(rows), projectedFields, nq, methodName);
         }
         NitriteFind find = findOptionsFactory.build(nq.getPageable(), sortKeys, entityFactory.apply(q.getRootEntity()));
@@ -496,7 +497,7 @@ public final class NitriteQueryExecutor {
         List<String> projectedFields = getProjectedFields(nq);
         RecordStream<Document> cursor;
         if (aggregation == null && isDistinct(nq, projectedFields)) {
-            cursor = readDistinct(coll, filter, nq, sortKeys, limit, projectedFields);
+            cursor = readDistinct(coll, filter, nq, sortKeys, limit, projectedFields, -1);
         } else {
             NitriteFind find = findOptionsFactory.build(nq.getPageable(), sortKeys, entityFactory.apply(q.getRootEntity()));
             FindOptions findOptions = find.options();
@@ -547,9 +548,12 @@ public final class NitriteQueryExecutor {
     /**
      * Reads the distinct rows of a projection. The find carries the sort but not the row window,
      * which would otherwise count documents rather than distinct rows.
+     *
+     * @param maxRows the most rows the caller needs, or a negative number for all of them
      */
     private RecordStream<Document> readDistinct(NitriteCollection coll, Filter filter, NitritePreparedQuery<?, ?> nq,
-                                                List<NitriteSortKey> sortKeys, Limit limit, List<String> projectedFields) {
+                                                List<NitriteSortKey> sortKeys, Limit limit, List<String> projectedFields,
+                                                long maxRows) {
         RuntimePersistentEntity<?> entity = entityFactory.apply(nq.getRootEntity());
         Pageable pageable = nq.getPageable();
         NitriteFind find = findOptionsFactory.build(Pageable.from(pageable.getSort()), sortKeys, entity);
@@ -559,7 +563,10 @@ public final class NitriteQueryExecutor {
         if (pageable.getMode() == Pageable.Mode.OFFSET) {
             boolean limited = limit.maxResults() > 0;
             offset = limited ? limit.offset() : pageable.getOffset();
-            maxResults = limited ? limit.maxResults() : pageable.getSize();
+            maxResults = limited ? limit.maxResults() : pageable.getSize() > 0 ? pageable.getSize() : -1;
+        }
+        if (maxRows >= 0) {
+            maxResults = maxResults < 0 ? maxRows : Math.min(maxResults, maxRows);
         }
         return RecordStream.fromIterable(CollectionProjectionMapper.window(
             projectionMapper.distinct(cursor, projectedFields, entity, nq.getResultType(), nq.isDtoProjection()), offset, maxResults));

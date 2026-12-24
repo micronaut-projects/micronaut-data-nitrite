@@ -189,13 +189,13 @@ public final class CollectionProjectionMapper {
      *
      * @param documents the distinct documents
      * @param offset the number of rows to skip
-     * @param limit the greatest number of rows to return, or zero or less for no limit
+     * @param limit the greatest number of rows to return, or a negative number for no limit
      * @return the documents in the window
      * @since 5.2.0
      */
     public static List<Document> window(Stream<Document> documents, long offset, long limit) {
         Stream<Document> window = documents.skip(Math.max(offset, 0));
-        return (limit > 0 ? window.limit(limit) : window).toList();
+        return (limit >= 0 ? window.limit(limit) : window).toList();
     }
 
     /**

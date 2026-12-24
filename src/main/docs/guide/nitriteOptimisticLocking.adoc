@@ -62,7 +62,7 @@ Calling `updateTitle` with the current version updates the record and increments
 
 snippet::example.VersionedBookExample[project-base="doc-examples/nitrite-example", source="main", tags="partial-update-version"]
 
-IMPORTANT: The `@Version` annotation on the parameter of a partial update is required. Without it, `version` is an ordinary property to update: the stored version is not checked, and the value that you pass replaces it.
+IMPORTANT: In a method such as `updateTitle`, the `@Version` annotation on the parameter is required. Without it, `version` is an ordinary property to update: the stored version is not checked, and the value that you pass replaces it. A method that names the version in its criteria, such as `updateByIdAndVersion`, does not need the annotation.
 
 Calling `delete` with the current version removes the record only if the version still matches:
 

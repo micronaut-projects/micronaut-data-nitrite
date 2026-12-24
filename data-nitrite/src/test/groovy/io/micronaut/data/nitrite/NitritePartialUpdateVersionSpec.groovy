@@ -103,6 +103,7 @@ class NitritePartialUpdateVersionSpec extends Specification {
         given:
         def record = timestampedRepository.save(new TimestampedRecord("v1"))
         def created = timestampedRepository.findById(record.id).get()
+        sleep(20)
 
         when:
         timestampedRepository.updateName(record.id, 0L, "v2")
@@ -112,16 +113,17 @@ class NitritePartialUpdateVersionSpec extends Specification {
         found.name == "v2"
         found.version == 1
         found.dateCreated == created.dateCreated
-        found.dateUpdated != null
-        !found.dateUpdated.isBefore(created.dateUpdated)
+        found.dateUpdated.isAfter(created.dateUpdated)
 
         when: "the update is not restricted by version"
+        def previous = found.dateUpdated
+        sleep(20)
         timestampedRepository.updateName(record.id, "v3")
         found = timestampedRepository.findById(record.id).get()
 
         then:
         found.name == "v3"
         found.version == 1
-        found.dateUpdated != null
+        found.dateUpdated.isAfter(previous)
     }
 }
