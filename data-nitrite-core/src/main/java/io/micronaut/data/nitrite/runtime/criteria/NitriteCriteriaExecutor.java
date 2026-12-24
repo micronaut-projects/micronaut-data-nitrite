@@ -235,33 +235,36 @@ public final class NitriteCriteriaExecutor {
         FindOptions options;
         Window window;
         List<String> projectedFields;
+        boolean distinct;
         NitriteSortPlan sortPlan;
         Object parsedQuery = null;
         String queryString = null;
 
         if (runtimeFilter != null) {
             joinPaths = resolveJoinPaths(query, definition.getJoinPaths(), persistentEntity);
-            boolean innerJoin = hasInnerJoin(joinPaths);
+            projectedFields = queryParser.extractProjectionFields(runtimeFilter.projection());
+            distinct = definition.isDistinct() && !projectedFields.isEmpty();
+            boolean windowOnFind = !hasInnerJoin(joinPaths) && !distinct;
             filter = buildFilterFromRuntimeFilter(runtimeFilter, entityType);
-            options = buildFindOptionsFromRuntimeFilter(runtimeFilter, offset, limit, !innerJoin);
+            options = buildFindOptionsFromRuntimeFilter(runtimeFilter, offset, limit, windowOnFind);
             sortPlan = applySort(options, runtimeFilter.sort(), persistentEntity,
                 paramsOf(runtimeFilter.parameterBindings()));
             window = runtimeFilterWindow(runtimeFilter, offset, limit);
-            projectedFields = queryParser.extractProjectionFields(runtimeFilter.projection());
         } else {
             QueryResult queryResult = Objects.requireNonNull(
                 persistentQuery.build(AnnotationMetadata.EMPTY_METADATA, queryBuilder),
                 "Failed to build query for criteria query");
             queryString = queryResult.getQuery();
             joinPaths = resolveJoinPaths(query, queryResult.getJoinPaths(), persistentEntity);
-            boolean innerJoin = hasInnerJoin(joinPaths);
             parsedQuery = parseQueryForFilter(queryString);
+            projectedFields = queryParser.extractProjectionFields(parsedQuery);
+            distinct = definition.isDistinct() && !projectedFields.isEmpty();
+            boolean windowOnFind = !hasInnerJoin(joinPaths) && !distinct;
             filter = buildFilterFromQueryResult(queryResult, entityType, parsedQuery);
-            options = buildFindOptions(offset, limit, parsedQuery, !innerJoin);
+            options = buildFindOptions(offset, limit, parsedQuery, windowOnFind);
             sortPlan = applySort(options, sortKeysOf(parsedQuery), persistentEntity,
                 paramsOf(queryResult.getParameterBindings()));
             window = pipelineWindow(parsedQuery, offset, limit);
-            projectedFields = queryParser.extractProjectionFields(parsedQuery);
         }
 
         // A sorted find is issued unbounded and bounded while its cursor is read: see CursorWindow.
@@ -283,6 +286,7 @@ public final class NitriteCriteriaExecutor {
             hasInnerJoin(joinPaths),
             window,
             projectedFields,
+            distinct,
             selectionAliases(query),
             selectionJavaTypes(query),
             parsedQuery,
@@ -348,6 +352,10 @@ public final class NitriteCriteriaExecutor {
             stream = cursor.project(nativeProjection(plan));
         }
 
+        if (plan.distinct() && plan.sortPlan() == null && !plan.innerJoin()) {
+            // Nothing below needs every document, so the read can stop at the end of the window.
+            return new DocumentRead(distinctWindow(stream, plan), nativeJoinPaths);
+        }
         List<Document> documents = CursorWindow.limit(stream, plan.cursorLimit()).toList();
         if (plan.sortPlan() != null) {
             documents = plan.sortPlan().apply(documents, plan.options().collator());
@@ -358,9 +366,19 @@ public final class NitriteCriteriaExecutor {
                 : documents.stream()
                     .filter(document -> hasNativeJoinValue(document, nativeJoin.targetField()))
                     .toList();
+        }
+        if (plan.distinct()) {
+            documents = distinctWindow(documents, plan);
+        } else if (plan.innerJoin()) {
             documents = applyWindow(documents, plan.window().offset(), plan.window().limit());
         }
         return new DocumentRead(documents, nativeJoinPaths);
+    }
+
+    private List<Document> distinctWindow(Iterable<Document> documents, CriteriaReadPlan plan) {
+        return CollectionProjectionMapper.window(
+            projectionMapper.distinct(documents, plan.projectedFields(), plan.persistentEntity(), plan.resultType(), false),
+            plan.window().offset(), plan.window().limit());
     }
 
     private Document nativeProjection(CriteriaReadPlan plan) {
@@ -923,6 +941,7 @@ public final class NitriteCriteriaExecutor {
         boolean innerJoin,
         Window window,
         List<String> projectedFields,
+        boolean distinct,
         List<String> selectionAliases,
         List<Class<?>> selectionJavaTypes,
         @Nullable Object parsedQuery,

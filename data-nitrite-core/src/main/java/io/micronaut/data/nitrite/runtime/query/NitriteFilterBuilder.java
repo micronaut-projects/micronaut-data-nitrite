@@ -39,6 +39,7 @@ import static io.micronaut.data.nitrite.model.query.NitriteQueryOperators.AND;
 import static io.micronaut.data.nitrite.model.query.NitriteQueryOperators.BETWEEN;
 import static io.micronaut.data.nitrite.model.query.NitriteQueryOperators.CONCAT;
 import static io.micronaut.data.nitrite.model.query.NitriteQueryOperators.COUNT;
+import static io.micronaut.data.nitrite.model.query.NitriteQueryOperators.DISTINCT;
 import static io.micronaut.data.nitrite.model.query.NitriteQueryOperators.DIVIDE;
 import static io.micronaut.data.nitrite.model.query.NitriteQueryOperators.EMPTY;
 import static io.micronaut.data.nitrite.model.query.NitriteQueryOperators.EQ;
@@ -142,7 +143,7 @@ public final class NitriteFilterBuilder {
             if (key != null && (SORT.equals(key) || SET.equals(key)
                     || INC.equals(key) || MUL.equals(key)
                     || LIMIT.equals(key) || SKIP.equals(key)
-                    || COUNT.equals(key) || PROJECT.equals(key))) {
+                    || COUNT.equals(key) || PROJECT.equals(key) || DISTINCT.equals(key))) {
                 continue;
             }
             NitriteFilterAST compiled = compileEntry(entity, key, value);

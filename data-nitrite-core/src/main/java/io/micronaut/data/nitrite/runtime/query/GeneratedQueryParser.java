@@ -74,6 +74,7 @@ public final class GeneratedQueryParser {
     private static final String WHERE_KEYWORD = " WHERE ";
     private static final String SET_KEYWORD = " SET ";
     private static final String SELECT_KEYWORD = "SELECT ";
+    private static final String DISTINCT_KEYWORD = "DISTINCT ";
     private static final String FROM_KEYWORD = " FROM ";
     private static final String PARAMETER_PREFIX = ":p";
     private static final String ORDER_BY_KEYWORD = " ORDER BY ";
@@ -250,8 +251,8 @@ public final class GeneratedQueryParser {
             return List.of();
         }
         String clause = query.substring(selectStart + SELECT_KEYWORD.length(), fromStart).trim();
-        if (clause.regionMatches(true, 0, "DISTINCT ", 0, 9)) {
-            clause = clause.substring(9).trim();
+        if (startsWithDistinct(clause)) {
+            clause = clause.substring(DISTINCT_KEYWORD.length()).trim();
         }
         List<String> fields = new ArrayList<>();
         for (String selection : splitTopLevel(clause, ",")) {
@@ -262,6 +263,24 @@ public final class GeneratedQueryParser {
             fields.add(stripAlias(expression));
         }
         return fields;
+    }
+
+    /**
+     * Whether a generated query selects distinct rows.
+     *
+     * @param query the full query string
+     * @return true for a {@code SELECT DISTINCT} query
+     * @since 5.2.0
+     */
+    public static boolean isDistinctProjection(String query) {
+        // Only a leading SELECT counts: a JSON query may hold the same words in a value.
+        String statement = query.stripLeading();
+        return statement.regionMatches(true, 0, SELECT_KEYWORD, 0, SELECT_KEYWORD.length())
+            && startsWithDistinct(statement.substring(SELECT_KEYWORD.length()).stripLeading());
+    }
+
+    private static boolean startsWithDistinct(String clause) {
+        return clause.regionMatches(true, 0, DISTINCT_KEYWORD, 0, DISTINCT_KEYWORD.length());
     }
 
     private static String stripProjectionAlias(String selection) {

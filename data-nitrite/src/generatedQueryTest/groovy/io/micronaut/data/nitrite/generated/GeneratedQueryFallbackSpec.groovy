@@ -90,6 +90,11 @@ class GeneratedQueryFallbackSpec extends Specification {
         bookRepository.count() == 4
     }
 
+    void "distinct projection returns each value once"() {
+        expect:
+        bookRepository.findDistinctGenre().toSorted() == ["fantasy", "horror"]
+    }
+
     void "ordering comparison"() {
         expect:
         bookRepository.findByPagesGreaterThan(400)*.title.toSorted() == ["The Shining", "The Stand"]

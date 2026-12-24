@@ -5,6 +5,8 @@ import jakarta.inject.Inject;
 import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.Test;
 
+import java.util.List;
+
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertNotNull;
 import static org.junit.jupiter.api.Assertions.assertTrue;
@@ -42,6 +44,16 @@ class BookRepositoryTest {
         // Delete
         bookRepository.deleteById(id);
         assertEquals(0, bookRepository.count());
+    }
+
+    @Test
+    void testFindDistinctTitle() {
+        bookRepository.save(new Book("The Stand"));
+        bookRepository.save(new Book("The Stand"));
+        bookRepository.save(new Book("The Shining"));
+
+        assertEquals(List.of("The Shining", "The Stand"),
+            bookRepository.findDistinctTitle().stream().sorted().toList());
     }
 
     @Test

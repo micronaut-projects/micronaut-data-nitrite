@@ -1,5 +1,6 @@
 package example;
 
+import io.micronaut.data.exceptions.OptimisticLockException;
 import io.micronaut.test.extensions.junit5.annotation.MicronautTest;
 import jakarta.inject.Inject;
 import org.junit.jupiter.api.AfterEach;
@@ -32,6 +33,24 @@ class VersionedBookRepositoryTest {
         VersionedBook found = versionedBookRepository.findById(book.getId()).orElse(null);
         assertNotNull(found);
         assertEquals(0, found.getVersion());
+    }
+
+    @Test
+    void testPartialUpdateWithVersion() {
+        VersionedBook book = versionedBookRepository.save(new VersionedBook("Initial Title"));
+
+        versionedBookRepository.updateTitle(book.getId(), "New Title", 0L);
+
+        VersionedBook updated = versionedBookRepository.findById(book.getId()).orElseThrow();
+        assertEquals("New Title", updated.getTitle());
+        assertEquals(1, updated.getVersion());
+
+        // The stored version is now 1, so 0 is stale
+        assertThrows(OptimisticLockException.class,
+            () -> versionedBookRepository.updateTitle(book.getId(), "Stale Title", 0L));
+        assertThrows(OptimisticLockException.class,
+            () -> versionedBookRepository.delete(book.getId(), 0L));
+        assertEquals("New Title", versionedBookRepository.findById(book.getId()).orElseThrow().getTitle());
     }
 
     @Test
