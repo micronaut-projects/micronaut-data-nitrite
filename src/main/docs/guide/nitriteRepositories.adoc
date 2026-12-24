@@ -59,6 +59,8 @@ snippet::example.BookRepository[project-base="doc-examples/nitrite-example", sou
 
 For example, methods such as `findDistinctTitle()`, `countByAuthorId(...)`, and `countByTitle(...)` are resolved by the Nitrite runtime without requiring a native Nitrite aggregation pipeline. Native single-field projections, including `@Query` methods that use `"$project"`, return scalar result lists such as `List<String>`.
 
+NOTE: `findDistinctTitle()` returns the title of every matching document, so the list contains duplicates when several documents have the same title.
+
 snippet::example.ExampleEventRepository[project-base="doc-examples/nitrite-example", source="main", tags="json-project"]
 
 Usage example:

@@ -49,7 +49,7 @@ trait BookRepository extends CrudRepository[Book, String], JpaSpecificationExecu
   // end::in-queries[]
 
   // tag::projections[]
-  // Single-field projection - returns List[String]
+  // Single-field projection - returns List[String], which can contain duplicates
   def findDistinctTitle(): List[String]
 
   // Count query - returns Long

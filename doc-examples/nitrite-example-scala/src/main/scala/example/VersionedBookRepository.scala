@@ -10,7 +10,7 @@ trait VersionedBookRepository extends CrudRepository[VersionedBook, String] {
 // end::versioned-repository-declaration[]
 
   // tag::versioned-repository[]
-  // Partial update with version check
+  // Partial update, which does not check the version
   def updateTitle(@Id id: String, title: String, version: Long): Unit
 
   // Partial delete with version check

@@ -13,7 +13,7 @@ NOTE: For Kotlin, add both dependencies to the `kapt` or `ksp` configuration, an
 
 [.multi-language-text.lang-scala]
 --
-For Scala, add `micronaut-data-document-processor` in the `compileOnly` scope. The Micronaut compiler plugin runs the processors that it finds on the compile classpath, where `micronaut-data-nitrite` below already puts `micronaut-data-nitrite-core`. The processors also need their own runtime dependencies there. With Gradle, make the compile classpath include them:
+For Scala, set up the Micronaut compiler plugin as described in the https://micronaut-projects.github.io/micronaut-scala/1.0.0-M4/guide/#buildTools[Micronaut Scala guide], and add `micronaut-data-document-processor` in the `compileOnly` scope. The compiler plugin runs the processors that it finds on the compile classpath, where `micronaut-data-nitrite` below already puts `micronaut-data-nitrite-core`. The processors also need their own runtime dependencies there. With Gradle, make the compile classpath include them:
 
 [source,groovy]
 ----

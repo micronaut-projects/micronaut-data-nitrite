@@ -38,4 +38,6 @@ class ManyToManyTest(bookRepository: BookRepository, studentRepository: StudentR
     book.students.add(peter)
     bookRepository.save(book)
 
-    assertEquals("Peter", studentRepository.findByName("Peter").orElseThrow().name)
+    val found = studentRepository.findByName("Peter").orElseThrow()
+    assertEquals("Peter", found.name)
+    assertEquals(List("Pompeii"), found.books.asScala.map(_.title).toList)

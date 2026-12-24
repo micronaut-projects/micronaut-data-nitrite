@@ -29,7 +29,7 @@ class VersionedBookExample:
 
   // tag::partial-update-version[]
   def partialUpdateWithVersion(bookRepository: VersionedBookRepository, id: String, currentVersion: Long): Unit =
-    // The version parameter must match the current version in the database
+    // Pass the current version: a stale one is stored, not rejected
     bookRepository.updateTitle(id, "New Title", currentVersion)
   // end::partial-update-version[]
 
@@ -45,6 +45,6 @@ class VersionedBookExample:
     id: String,
     currentVersion: Instant
   ): Unit =
-    // The version parameter must match the current version in the database
+    // Pass the current version: a stale one is stored, not rejected
     bookRepository.updateTitle(id, "New Title", currentVersion)
   // end::temporal-version-update[]

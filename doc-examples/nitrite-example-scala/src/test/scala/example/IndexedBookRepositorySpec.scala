@@ -1,6 +1,7 @@
 package example
 
 import io.micronaut.test.extensions.junit5.annotation.MicronautTest
+import org.dizitart.no2.Nitrite
 import org.junit.jupiter.api.Assertions.{assertEquals, assertNotNull, assertTrue}
 import org.junit.jupiter.api.{AfterEach, Test}
 import org.locationtech.jts.geom.{Coordinate, Geometry, GeometryFactory}
@@ -11,7 +12,7 @@ import scala.jdk.CollectionConverters.*
 // end::derived-spatial-usage[]
 
 @MicronautTest(transactional = false)
-class IndexedBookRepositorySpec(indexedBookRepository: IndexedBookRepository):
+class IndexedBookRepositorySpec(indexedBookRepository: IndexedBookRepository, nitrite: Nitrite):
 
   private val factory = GeometryFactory()
   private val nyc = factory.createPoint(Coordinate(-74.0060, 40.7128))
@@ -40,9 +41,10 @@ class IndexedBookRepositorySpec(indexedBookRepository: IndexedBookRepository):
   def testNearQuery(): Unit =
     saveNycAndBoston()
 
-    // Find books near NYC (within 100km = 100000 meters)
-    assertTrue(titles(indexedBookRepository.findByLocationNear(nyc, 100000)).contains("NYC Guide"))
-    assertTrue(titles(indexedBookRepository.findByLocationNearQuery(nyc, 100000)).contains("NYC Guide"))
+    // The distance is in metres: Boston is about 300 km from NYC
+    assertEquals(List("NYC Guide"), titles(indexedBookRepository.findByLocationNear(nyc, 100000)))
+    assertEquals(List("NYC Guide"), titles(indexedBookRepository.findByLocationNearQuery(nyc, 100000)))
+    assertEquals(2, indexedBookRepository.findByLocationNear(nyc, 400000).size)
 
   @Test
   def testWithinQuery(): Unit =
@@ -102,6 +104,8 @@ class IndexedBookRepositorySpec(indexedBookRepository: IndexedBookRepository):
     indexedBookRepository.saveAll(List(IndexedBook("Guide", 100), IndexedBook("Guide", 500)).asJava)
 
     assertEquals(2, indexedBookRepository.findAll().size)
+    val indexedFields = nitrite.getCollection("IndexedBook").listIndices().asScala.map(_.getFields.getFieldNames.asScala.toList)
+    assertTrue(indexedFields.exists(_ == List("title", "pages")))
 
   private def saveNycAndBoston(): Unit =
     indexedBookRepository.saveAll(List(located("NYC Guide", nyc), located("Boston Guide", boston)).asJava)
