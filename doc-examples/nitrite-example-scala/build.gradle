@@ -1,0 +1,62 @@
+plugins {
+    id "scala"
+    id "io.micronaut.build.internal.data-nitrite-example"
+}
+
+application {
+    mainClass = "example.Application"
+}
+
+micronaut {
+    version libs.versions.micronaut.platform.get()
+    runtime "netty"
+    testRuntime "junit5"
+}
+
+def scalaVersion = libs.versions.scala.get()
+
+dependencies {
+    // The compiler plugin does the work of the annotation processor. It is published once per full Scala version.
+    scalaCompilerPlugins "io.micronaut.scala:micronaut-inject-scala_${scalaVersion}:${libs.versions.micronaut.scala.get()}"
+    // The compiler plugin loads processors from the compile classpath, not from an annotation processor path
+    compileOnly libs.micronaut.data.document.processor
+
+    implementation libs.scala3.library
+    implementation projects.micronautDataNitrite
+    implementation projects.micronautDataNitriteSpatial
+    implementation mnSql.jakarta.persistence.api
+
+    // Converts query results to Scala collections
+    runtimeOnly libs.micronaut.runtime.scala
+    runtimeOnly mnLogging.logback.classic
+}
+
+// The compiler plugin runs the processors that it finds on the compile classpath, so they need their runtime
+// dependencies there, and jars rather than classes directories, because they are found through META-INF/services
+configurations.named("compileClasspath") {
+    attributes {
+        attribute(Usage.USAGE_ATTRIBUTE, objects.named(Usage, Usage.JAVA_RUNTIME))
+        attribute(LibraryElements.LIBRARY_ELEMENTS_ATTRIBUTE, objects.named(LibraryElements, LibraryElements.JAR))
+    }
+}
+
+// Gradle derives the compiler from the scala3-library on the classpath, and the compiler plugin only works with the
+// Scala version it was built for, so no dependency may change that version. The zinc configuration holds the
+// incremental compiler of Gradle, which needs Scala 2.13.
+configurations.configureEach {
+    if (name != "zinc") {
+        resolutionStrategy.eachDependency {
+            if (requested.group == "org.scala-lang") {
+                useVersion(scalaVersion)
+                because("the Micronaut compiler plugin only works with the Scala version it was built for")
+            }
+        }
+    }
+}
+
+tasks.withType(ScalaCompile).configureEach {
+    // Without this Gradle asks for Java 8 bytecode, which Scala 3.9 rejects
+    scalaCompileOptions.additionalParameters.add("-release:25")
+    // The annotation processing API is not among the root modules of every JDK
+    scalaCompileOptions.forkOptions.jvmArgs = ["--add-modules=java.compiler"]
+}

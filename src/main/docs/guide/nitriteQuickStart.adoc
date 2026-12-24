@@ -11,6 +11,21 @@ dependency:io.micronaut.data:micronaut-data-nitrite-core[scope="annotationProces
 
 NOTE: For Kotlin, add both dependencies to the `kapt` or `ksp` configuration, and for Groovy add both in `compileOnly` scope.
 
+[.multi-language-text.lang-scala]
+--
+For Scala, add `micronaut-data-document-processor` in the `compileOnly` scope. The Micronaut compiler plugin runs the processors that it finds on the compile classpath, where `micronaut-data-nitrite` below already puts `micronaut-data-nitrite-core`. The processors also need their own runtime dependencies there. With Gradle, make the compile classpath include them:
+
+[source,groovy]
+----
+configurations.compileClasspath.attributes {
+    attribute(Usage.USAGE_ATTRIBUTE, objects.named(Usage, Usage.JAVA_RUNTIME))
+    attribute(LibraryElements.LIBRARY_ELEMENTS_ATTRIBUTE, objects.named(LibraryElements, LibraryElements.JAR))
+}
+----
+
+Without this, compilation fails with `Error initializing type visitor`. Also add `io.micronaut.scala:micronaut-runtime-scala` in the `runtimeOnly` scope, so that repository methods can return Scala collections.
+--
+
 `micronaut-data-nitrite-core` is needed on the annotation processor path: it carries the `NitriteQueryBuilder` that ann:data.nitrite.annotation.NitriteRepository[] names, and Micronaut Data resolves that builder at compilation time. Without it, repository methods are compiled against the default JPQL query builder instead of into Nitrite filters, and Nitrite-specific features such as projections, association lookups and `$regex` queries are lost.
 
 Then add a compile-scoped dependency on the Nitrite implementation:
@@ -78,6 +93,9 @@ its geometry codec does not require a Jackson JTS module.
 To persist an entity, define a class annotated with https://micronaut-projects.github.io/micronaut-data/latest/api/io/micronaut/data/annotation/MappedEntity.html[@MappedEntity]:
 
 snippet::example.Book[project-base="doc-examples/nitrite-example", source="main", tags="book"]
+
+[.multi-language-text.lang-scala]
+NOTE: An entity can also be a case class. Declare a generated identity as a `var`, for example `@Id @GeneratedValue var id: String = null`, because Nitrite assigns it to the instance that you save.
 
 == Create a Repository
 
