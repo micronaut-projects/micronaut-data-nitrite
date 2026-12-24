@@ -10,7 +10,7 @@ import java.time.Instant
 @NitriteRepository
 trait VersionedBookTemporalRepository extends CrudRepository[VersionedBookTemporal, String]:
 
-  // Partial update with version check
+  // Partial update, which does not check the version
   def updateTitle(@Id id: String, title: String, version: Instant): Unit
 
   // Partial delete with version check

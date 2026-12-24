@@ -54,7 +54,7 @@ This allows you to use `save()` for both create and update operations while main
 
 == Partial Updates with Optimistic Locking
 
-You can use the `@Version` field in partial update or delete methods. In this case, the version must match the version of the stored record:
+You can use the `@Version` field in partial update or delete methods. A partial delete requires the version of the stored record; a partial update does not check it:
 
 snippet::example.VersionedBookRepository[project-base="doc-examples/nitrite-example", source="main", tags="versioned-repository"]
 
