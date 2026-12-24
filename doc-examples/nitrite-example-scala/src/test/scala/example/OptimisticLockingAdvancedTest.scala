@@ -5,6 +5,8 @@ import io.micronaut.test.extensions.junit5.annotation.MicronautTest
 import org.junit.jupiter.api.Assertions.{assertEquals, assertThrows, assertTrue}
 import org.junit.jupiter.api.{AfterEach, Test}
 
+import java.time.Instant
+
 @MicronautTest(transactional = false)
 class OptimisticLockingAdvancedTest(repository: VersionedBookRepository, temporalRepository: VersionedBookTemporalRepository):
 
@@ -38,6 +40,12 @@ class OptimisticLockingAdvancedTest(repository: VersionedBookRepository, tempora
     val book = repository.save(VersionedBook("Initial"))
     repository.updateTitle(book.id, "Changed", book.version)
 
+    val updated = repository.findById(book.id).orElseThrow()
+    assertEquals("Changed", updated.title)
+    assertEquals(1L, updated.version)
+
+    // The stored version is now 1, so 0 is stale
+    assertThrows(classOf[OptimisticLockException], () => repository.updateTitle(book.id, "Stale", 0))
     assertEquals("Changed", repository.findById(book.id).orElseThrow().title)
 
   @Test
@@ -52,6 +60,10 @@ class OptimisticLockingAdvancedTest(repository: VersionedBookRepository, tempora
     val book = temporalRepository.save(VersionedBookTemporal("Initial"))
     temporalRepository.updateTitle(book.id, "Changed", book.version)
 
+    assertEquals("Changed", temporalRepository.findById(book.id).orElseThrow().title)
+
+    val stale = Instant.EPOCH
+    assertThrows(classOf[OptimisticLockException], () => temporalRepository.updateTitle(book.id, "Stale", stale))
     assertEquals("Changed", temporalRepository.findById(book.id).orElseThrow().title)
 
   @Test
