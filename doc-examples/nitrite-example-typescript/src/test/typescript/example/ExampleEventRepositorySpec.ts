@@ -118,7 +118,7 @@ export class ExampleEventRepositorySpec {
         Assertions.assertEquals(eventDateTime, reloaded.eventDateTime); // <2>
         Assertions.assertEquals(occurredAt, reloaded.occurredAt); // <2>
         Assertions.assertEquals(new BigDecimal("123.45"), reloaded.amount); // <3>
-        Assertions.assertEquals(3, reloaded.data!.length); // <4>
+        Assertions.assertArrayEquals(new Uint8Array([1, 2, 3]), reloaded.data); // <4>
         Assertions.assertEquals("docs", reloaded.metadata!.get("source")); // <5>
         Assertions.assertEquals("worker-a", reloaded.attempts!.get("first")!.handler); // <5>
         Assertions.assertEquals(2, reloaded.attempts!.get("second")!.retries); // <5>

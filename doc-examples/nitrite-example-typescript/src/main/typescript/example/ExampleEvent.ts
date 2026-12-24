@@ -52,3 +52,4 @@ export class ExampleEvent {
     }
 // tag::event-type-mapping[]
 }
+// end::event-type-mapping[]
