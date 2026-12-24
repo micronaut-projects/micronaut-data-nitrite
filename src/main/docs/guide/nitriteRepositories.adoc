@@ -15,6 +15,9 @@ You can use standard repository method patterns:
 - Case-insensitive queries (for example `findByTitleIgnoreCase`)
 - IN queries with collections and arrays (for example `findByTitleIn`)
 
+[.multi-language-text.lang-scala]
+NOTE: Repository methods can return a Scala `List`. A method that returns at most one result must declare `java.util.Optional`, not `Option`.
+
 == CRUD Semantics
 
 The write methods follow the Jakarta Data lifecycle contract.
@@ -44,6 +47,9 @@ snippet::example.BookRepository[project-base="doc-examples/nitrite-example", sou
 Nitrite supports IN queries with both collections and arrays:
 
 snippet::example.BookRepository[project-base="doc-examples/nitrite-example", source="main", tags="in-queries"]
+
+[.multi-language-text.lang-scala]
+NOTE: Declare the parameter as a Java collection or an array. Nitrite does not expand a Scala collection into the values to compare with.
 
 == Field Projections
 
