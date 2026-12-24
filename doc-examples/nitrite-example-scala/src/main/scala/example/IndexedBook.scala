@@ -13,12 +13,10 @@ import scala.compiletime.uninitialized
 @MappedEntity
 @Index(name = "book_title_pages", columns = Array("title", "pages"))
 class IndexedBook(
-  // end::compound-index[]
   // tag::property-index[]
   @Index(columns = Array("title"))
   var title: String,
   // end::property-index[]
-  // tag::compound-index[]
   var pages: Int
 ):
 // end::compound-index[]

@@ -34,7 +34,10 @@ class UsageExamplesTest(
     example.crud()
     assertEquals(0, books.count())
 
-    example.cascadePersist()
+    example.cascadePersist(authors)
+    assertEquals(Set("The Stand", "Pet Cemetery"), books.findAll().asScala.map(_.title).toSet)
+    books.deleteAll()
+
     example.manyToMany()
     assertEquals("""The Roman Triumph: Ivone
                    |Pompeii: Ivone, Peter""".stripMargin.linesIterator.toSet, sortedNames(output(example.fetchManyToMany())))

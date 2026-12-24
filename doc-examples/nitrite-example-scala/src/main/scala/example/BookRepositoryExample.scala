@@ -46,7 +46,7 @@ class BookRepositoryExample(bookRepository: BookRepository, studentRepository: S
     // end::delete[]
 
   // tag::cascade-persist[]
-  def cascadePersist(): Unit =
+  def cascadePersist(authorRepository: AuthorRepository): Unit =
     val author = Author("Stephen King")
 
     val book1 = Book("The Stand")
@@ -59,7 +59,7 @@ class BookRepositoryExample(bookRepository: BookRepository, studentRepository: S
     author.books.add(book2)
 
     // With Cascade.PERSIST, saving the author also saves the books
-    // authorRepository.save(author)
+    authorRepository.save(author)
   // end::cascade-persist[]
 
   // tag::manyToMany[]
