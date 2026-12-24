@@ -4,7 +4,10 @@ import io.micronaut.test.extensions.junit5.annotation.MicronautTest
 import org.junit.jupiter.api.Assertions.assertEquals
 import org.junit.jupiter.api.{AfterEach, Test}
 
+// tag::pre-persist-listener-usage[]
 import scala.jdk.CollectionConverters.*
+
+// end::pre-persist-listener-usage[]
 
 @MicronautTest(transactional = false)
 class TimestampedRecordRepositorySpec(repository: TimestampedRecordRepository):

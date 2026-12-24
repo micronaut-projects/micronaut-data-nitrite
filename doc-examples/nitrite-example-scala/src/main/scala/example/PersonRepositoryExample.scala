@@ -5,7 +5,10 @@ import io.micronaut.data.model.{Pageable, Sort}
 import io.micronaut.data.repository.jpa.criteria.PredicateSpecification.{not, where}
 import jakarta.inject.Singleton
 
+// tag::find[]
 import scala.jdk.OptionConverters.*
+
+// end::find[]
 
 /** The usage examples of the guide, run by `UsageExamplesTest`. */
 @Singleton

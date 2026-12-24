@@ -6,8 +6,11 @@ import io.micronaut.serde.annotation.Serdeable
 
 import java.math.BigDecimal
 import java.time.{Instant, LocalDate, LocalDateTime}
+// tag::event-type-mapping[]
 import java.util.{List as JList, Map as JMap, Optional}
 import scala.compiletime.uninitialized
+
+// end::event-type-mapping[]
 
 @MappedEntity
 class ExampleEvent(

@@ -4,7 +4,10 @@ import io.micronaut.data.annotation.{GeneratedValue, Id, Index, MappedEntity}
 import io.micronaut.data.nitrite.annotation.{FullTextIndex, SpatialIndex}
 import org.locationtech.jts.geom.Geometry
 
+// tag::spatial-index[]
 import scala.compiletime.uninitialized
+
+// end::spatial-index[]
 
 // tag::compound-index[]
 @MappedEntity

@@ -2,8 +2,14 @@ package example
 
 import jakarta.inject.Singleton
 
+// tag::join-fetch[]
 import scala.jdk.CollectionConverters.*
+
+// end::join-fetch[]
+// tag::join-usage[]
 import scala.jdk.OptionConverters.*
+
+// end::join-usage[]
 
 /** The usage examples of the guide, run by `UsageExamplesTest`. */
 @Singleton

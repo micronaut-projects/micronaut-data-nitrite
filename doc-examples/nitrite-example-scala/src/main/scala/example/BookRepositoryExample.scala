@@ -5,7 +5,14 @@ import io.micronaut.data.nitrite.transaction.NitriteTransactionOperations
 import io.micronaut.inject.qualifiers.Qualifiers
 import jakarta.inject.Singleton
 
+// tag::many-to-many-fetch[]
+// tag::batch-operations[]
+// tag::manyToMany[]
 import scala.jdk.CollectionConverters.*
+
+// end::manyToMany[]
+// end::batch-operations[]
+// end::many-to-many-fetch[]
 
 /** The usage examples of the guide, run by `UsageExamplesTest`. */
 // tag::inject[]

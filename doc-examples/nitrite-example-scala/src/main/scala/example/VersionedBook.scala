@@ -2,7 +2,10 @@ package example
 
 import io.micronaut.data.annotation.{GeneratedValue, Id, MappedEntity, Version}
 
+// tag::versioned-book[]
 import scala.compiletime.uninitialized
+
+// end::versioned-book[]
 
 // tag::versioned-book[]
 @MappedEntity

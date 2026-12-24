@@ -2,8 +2,11 @@ package example
 
 import io.micronaut.data.annotation.{GeneratedValue, Id, MappedEntity, Relation}
 
+// tag::student[]
 import java.util.{HashSet, Set as JSet}
 import scala.compiletime.uninitialized
+
+// end::student[]
 
 // tag::student[]
 @MappedEntity

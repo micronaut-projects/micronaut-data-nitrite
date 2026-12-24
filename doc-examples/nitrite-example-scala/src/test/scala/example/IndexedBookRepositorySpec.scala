@@ -5,7 +5,10 @@ import org.junit.jupiter.api.Assertions.{assertEquals, assertNotNull, assertTrue
 import org.junit.jupiter.api.{AfterEach, Test}
 import org.locationtech.jts.geom.{Coordinate, Geometry, GeometryFactory}
 
+// tag::derived-spatial-usage[]
 import scala.jdk.CollectionConverters.*
+
+// end::derived-spatial-usage[]
 
 @MicronautTest(transactional = false)
 class IndexedBookRepositorySpec(indexedBookRepository: IndexedBookRepository):

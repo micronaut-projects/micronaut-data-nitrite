@@ -12,7 +12,12 @@ import io.micronaut.data.repository.jpa.criteria.{
   UpdateSpecification
 }
 
+// tag::find[]
+// tag::sorting-pagination[]
 import java.util.{List as JList, Optional}
+
+// end::sorting-pagination[]
+// end::find[]
 
 // tag::repository[]
 @NitriteRepository

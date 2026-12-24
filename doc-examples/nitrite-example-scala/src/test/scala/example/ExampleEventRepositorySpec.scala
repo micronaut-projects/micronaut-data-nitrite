@@ -9,7 +9,12 @@ import java.math.BigDecimal
 import java.nio.charset.StandardCharsets.UTF_8
 import java.time.{Instant, LocalDate, LocalDateTime}
 import java.util.Optional
+// tag::json-query-operators-usage[]
+// tag::type-mapping-usage[]
 import scala.jdk.CollectionConverters.*
+
+// end::type-mapping-usage[]
+// end::json-query-operators-usage[]
 
 @MicronautTest(transactional = false)
 class ExampleEventRepositorySpec(repository: ExampleEventRepository):

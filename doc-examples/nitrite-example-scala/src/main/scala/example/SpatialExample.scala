@@ -3,13 +3,11 @@ package example
 import io.micronaut.context.ApplicationContext
 import org.locationtech.jts.geom.{Coordinate, GeometryFactory}
 
-import scala.util.Using
-
 // tag::near-usage[]
 object SpatialExample:
 
   def main(args: Array[String]): Unit =
-    Using.resource(ApplicationContext.run()) { ctx =>
+    scala.util.Using.resource(ApplicationContext.run()) { ctx =>
       val repository = ctx.getBean(classOf[IndexedBookRepository])
       val factory = GeometryFactory()
 
@@ -28,7 +26,7 @@ object SpatialExample:
 object WithinExample:
 
   def main(args: Array[String]): Unit =
-    Using.resource(ApplicationContext.run()) { ctx =>
+    scala.util.Using.resource(ApplicationContext.run()) { ctx =>
       val repository = ctx.getBean(classOf[IndexedBookRepository])
       val factory = GeometryFactory()
 
@@ -53,7 +51,7 @@ object WithinExample:
 object IntersectsExample:
 
   def main(args: Array[String]): Unit =
-    Using.resource(ApplicationContext.run()) { ctx =>
+    scala.util.Using.resource(ApplicationContext.run()) { ctx =>
       val repository = ctx.getBean(classOf[IndexedBookRepository])
       val factory = GeometryFactory()
 
