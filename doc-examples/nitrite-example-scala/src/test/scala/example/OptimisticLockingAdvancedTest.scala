@@ -5,8 +5,6 @@ import io.micronaut.test.extensions.junit5.annotation.MicronautTest
 import org.junit.jupiter.api.Assertions.{assertEquals, assertThrows, assertTrue}
 import org.junit.jupiter.api.{AfterEach, Test}
 
-import java.time.Instant
-
 @MicronautTest(transactional = false)
 class OptimisticLockingAdvancedTest(repository: VersionedBookRepository, temporalRepository: VersionedBookTemporalRepository):
 
@@ -58,12 +56,16 @@ class OptimisticLockingAdvancedTest(repository: VersionedBookRepository, tempora
   @Test
   def testPartialUpdateWithTemporalVersion(): Unit =
     val book = temporalRepository.save(VersionedBookTemporal("Initial"))
-    temporalRepository.updateTitle(book.id, "Changed", book.version)
+    val version = temporalRepository.findById(book.id).orElseThrow().version
+    temporalRepository.updateTitle(book.id, "Changed", version)
 
-    assertEquals("Changed", temporalRepository.findById(book.id).orElseThrow().title)
+    // A partial update moves a temporal version forward by one nanosecond
+    val updated = temporalRepository.findById(book.id).orElseThrow()
+    assertEquals("Changed", updated.title)
+    assertEquals(version.plusNanos(1), updated.version)
 
-    val stale = Instant.EPOCH
-    assertThrows(classOf[OptimisticLockException], () => temporalRepository.updateTitle(book.id, "Stale", stale))
+    // A second caller that still holds the original version is rejected
+    assertThrows(classOf[OptimisticLockException], () => temporalRepository.updateTitle(book.id, "Stale", version))
     assertEquals("Changed", temporalRepository.findById(book.id).orElseThrow().title)
 
   @Test

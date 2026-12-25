@@ -1,6 +1,7 @@
 package example
 
 import io.micronaut.data.annotation.Id
+import io.micronaut.data.annotation.Version
 import io.micronaut.data.nitrite.annotation.NitriteRepository
 import io.micronaut.data.repository.CrudRepository
 
@@ -11,10 +12,10 @@ interface VersionedBookRepository extends CrudRepository<VersionedBook, String> 
 
 // tag::versioned-repository[]
     // Partial update with version check
-    void updateTitle(@Id String id, String title, Long version)
+    void updateTitle(@Id String id, String title, @Version Long version)
 
     // Partial delete with version check
-    void delete(@Id String id, Long version)
+    void delete(@Id String id, @Version Long version)
     // end::versioned-repository[]
 // tag::versioned-repository-declaration[]
 }
