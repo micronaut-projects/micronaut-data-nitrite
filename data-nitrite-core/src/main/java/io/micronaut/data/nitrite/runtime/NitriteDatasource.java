@@ -17,20 +17,20 @@ package io.micronaut.data.nitrite.runtime;
 
 import io.micronaut.core.annotation.Internal;
 import io.micronaut.data.nitrite.conf.NitriteConfiguration;
-import io.micronaut.data.nitrite.transaction.NitriteTransactionHolder;
+import io.micronaut.data.nitrite.transaction.DefaultNitriteTransactionOperations;
 import org.dizitart.no2.Nitrite;
 
 /**
  * The beans of one named Nitrite datasource that its repository operations are built from.
  *
- * @param database          the Nitrite database
- * @param configuration     the datasource configuration
- * @param transactionHolder the datasource's transaction context holder
+ * @param database              the Nitrite database
+ * @param configuration         the datasource configuration
+ * @param transactionOperations the datasource's transaction operations
  * @since 5.2.0
  */
 @Internal
 public record NitriteDatasource(
     Nitrite database,
     NitriteConfiguration configuration,
-    NitriteTransactionHolder transactionHolder) {
+    DefaultNitriteTransactionOperations transactionOperations) {
 }

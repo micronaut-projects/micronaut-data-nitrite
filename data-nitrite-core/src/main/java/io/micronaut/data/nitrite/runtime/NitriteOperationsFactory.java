@@ -36,7 +36,6 @@ import io.micronaut.data.nitrite.spi.NitriteStoreProvider;
 import java.util.List;
 import io.micronaut.data.nitrite.transaction.DefaultNitriteTransactionOperations;
 import io.micronaut.data.nitrite.transaction.NitriteConnectionOperations;
-import io.micronaut.data.nitrite.transaction.NitriteTransactionHolder;
 import io.micronaut.data.runtime.convert.DataConversionService;
 import io.micronaut.data.runtime.date.DateTimeProvider;
 import io.micronaut.serde.ObjectMapper;
@@ -159,26 +158,12 @@ final class NitriteOperationsFactory {
         new NitriteDatasource(
             forDatasource(beanLocator, Nitrite.class, configuration),
             configuration,
-            forDatasource(beanLocator, NitriteTransactionHolder.class, configuration)),
+            forDatasource(beanLocator, DefaultNitriteTransactionOperations.class, configuration)),
         dateTimeProvider,
         runtimeEntityRegistry,
         conversionService,
         attributeConverterRegistry,
         serdeObjectMapper);
-  }
-
-  /**
-   * Creates the transaction context holder of one datasource.
-   *
-   * <p>The holder is per datasource: a transaction opened against one datasource must not be
-   * visible to the repositories of another.
-   *
-   * @param configuration the matching datasource configuration
-   * @return the transaction holder of that datasource
-   */
-  @EachBean(NitriteConfiguration.class)
-  public NitriteTransactionHolder nitriteTransactionHolder(@Parameter NitriteConfiguration configuration) {
-    return new NitriteTransactionHolder();
   }
 
   /**
@@ -211,7 +196,7 @@ final class NitriteOperationsFactory {
 
   /**
    * Creates the transaction operations of one datasource, over that datasource's own connection
-   * operations and transaction holder.
+   * operations.
    *
    * @param beanLocator the bean locator used to resolve the matching beans
    * @param configuration the matching datasource configuration
@@ -225,8 +210,7 @@ final class NitriteOperationsFactory {
         forDatasource(beanLocator, NitriteConnectionOperations.class, configuration);
     return new DefaultNitriteTransactionOperations(
         connectionOperations,
-        connectionOperations,
-        forDatasource(beanLocator, NitriteTransactionHolder.class, configuration));
+        connectionOperations);
   }
 
   /**

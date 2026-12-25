@@ -22,6 +22,7 @@ import io.micronaut.transaction.exceptions.NoTransactionException;
 import io.micronaut.transaction.impl.DefaultTransactionStatus;
 import io.micronaut.transaction.support.AbstractDefaultTransactionOperations;
 import io.micronaut.core.annotation.Internal;
+import io.micronaut.core.annotation.Nullable;
 import org.dizitart.no2.transaction.Session;
 import org.dizitart.no2.transaction.Transaction;
 import org.slf4j.Logger;
@@ -40,17 +41,16 @@ import org.slf4j.LoggerFactory;
  * sessions, which are tracked via Micronaut's internal propagation mechanisms (rather than a manual
  * ThreadLocal).
  *
- * <p>The active {@link Transaction} is bound to {@link NitriteTransactionHolder} during {@link
- * #doBegin(DefaultTransactionStatus)}. This side-channel is required because Nitrite collection
- * access must be performed through the {@link Transaction} object to participate in the
- * transaction, but the standard Micronaut Data repository operations API does not pass transaction
- * context through the call stack.
+ * <p>Collection access takes part in a transaction only through its {@link Transaction} object. The
+ * repository operations get it from {@link #findTransactionContext()}, which reads the transaction
+ * status in the propagated context. So a repository call takes part in the transaction on every
+ * thread that the context is propagated to.
  *
  * <h2>Important Design Note</h2>
  *
- * <p>Only <b>one</b> manual ThreadLocal exists in this stack: {@link NitriteTransactionHolder}.
- * {@link NitriteConnectionOperations} must remain stateless and let the framework handle connection
- * tracking to avoid inconsistent session states in nested or propagated transactions.
+ * <p>This class and {@link NitriteConnectionOperations} must not use a ThreadLocal. A transaction
+ * that is bound to a thread is missing on the other threads that work for it, and may stay behind
+ * on a pooled thread.
  *
  * @since 5.2.0
  */
@@ -58,21 +58,17 @@ import org.slf4j.LoggerFactory;
 public class DefaultNitriteTransactionOperations extends AbstractDefaultTransactionOperations<Session> implements NitriteTransactionOperations {
 
   private static final Logger LOG = LoggerFactory.getLogger(DefaultNitriteTransactionOperations.class);
-  private final NitriteTransactionHolder holder;
 
   /**
    * Create a new Nitrite transaction operations instance.
    *
    * @param connectionOperations the connection operations
    * @param synchronousConnectionManager the synchronous connection manager
-   * @param holder the transaction context holder
    */
   public DefaultNitriteTransactionOperations(
       final NitriteConnectionOperations connectionOperations,
-      final SynchronousConnectionManager<Session> synchronousConnectionManager,
-      final NitriteTransactionHolder holder) {
+      final SynchronousConnectionManager<Session> synchronousConnectionManager) {
     super(connectionOperations, synchronousConnectionManager);
-    this.holder = holder;
     if (LOG.isTraceEnabled()) {
       LOG.trace("DefaultNitriteTransactionOperations initialized: {}", System.identityHashCode(this));
     }
@@ -84,6 +80,25 @@ public class DefaultNitriteTransactionOperations extends AbstractDefaultTransact
         .findConnectionStatus()
         .map(ConnectionStatus::getConnection)
         .orElseThrow(() -> new NoTransactionException("No active Nitrite session"));
+  }
+
+  /**
+   * Finds the transaction that repository calls take part in.
+   *
+   * <p>The innermost status decides. It has no transaction in a scope that runs without one, such
+   * as {@code NOT_SUPPORTED}, and a context can outlive its transaction. Repository calls run
+   * outside a transaction in both cases.
+   *
+   * @return the context of the active transaction, or null if there is none
+   */
+  @Nullable
+  public NitriteTransactionContext findTransactionContext() {
+    return findTransactionStatusInternal()
+        .map(DefaultTransactionStatus::getTransaction)
+        .filter(NitriteTransactionContext.class::isInstance)
+        .map(NitriteTransactionContext.class::cast)
+        .filter(context -> !context.isCompleted())
+        .orElse(null);
   }
 
   @Override
@@ -98,38 +113,24 @@ public class DefaultNitriteTransactionOperations extends AbstractDefaultTransact
     Transaction transaction = session.beginTransaction();
     NitriteTransactionContext context = new NitriteTransactionContext(transaction, tx.getTransactionDefinition().isReadOnly().orElse(false));
     tx.setTransaction(context);
-    holder.bind(context);
   }
 
   @Override
   protected void doCommit(final DefaultTransactionStatus<Session> tx) {
-    NitriteTransactionContext ctx = holder.get();
-    if (ctx != null) {
-      ctx.getTransaction().commit();
-      holder.clear();
+    if (tx.getTransaction() instanceof NitriteTransactionContext context) {
+      context.getTransaction().commit();
+      context.setCompleted();
     }
   }
 
   @Override
   protected void doRollback(final DefaultTransactionStatus<Session> tx) {
-    NitriteTransactionContext ctx = holder.get();
-    if (ctx != null) {
-      ctx.getTransaction().rollback();
-      holder.clear();
-    }
-  }
-
-  @Override
-  protected void doSuspend(final DefaultTransactionStatus<Session> transaction) {
-    holder.clear();
-  }
-
-  @Override
-  protected void doResume(final DefaultTransactionStatus<Session> transaction) {
-    transaction.getConnection();
-    Object txObj = transaction.getTransaction();
-    if (txObj instanceof NitriteTransactionContext context) {
-      holder.bind(context);
+    if (tx.getTransaction() instanceof NitriteTransactionContext context) {
+      try {
+        context.getTransaction().rollback();
+      } finally {
+        context.setCompleted();
+      }
     }
   }
 
