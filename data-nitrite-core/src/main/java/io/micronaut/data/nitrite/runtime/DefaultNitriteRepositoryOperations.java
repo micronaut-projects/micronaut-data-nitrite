@@ -175,7 +175,7 @@ public final class DefaultNitriteRepositoryOperations extends AbstractRepository
     /**
      * Create Nitrite repository operations.
      *
-     * @param datasource                 The Nitrite database, configuration and transaction holder
+     * @param datasource                 The Nitrite database, configuration and transaction operations
      * @param dateTimeProvider           Date/time provider used by the base operations
      * @param runtimeEntityRegistry      Entity metadata registry
      * @param conversionService          Conversion service (for field-level conversions)
@@ -195,7 +195,7 @@ public final class DefaultNitriteRepositoryOperations extends AbstractRepository
             .usesCursorLimit(configuration.getStorageMode());
         this.database = datasource.database();
         this.collectionRegistry = new NitriteCollectionRegistry(
-            database, datasource.transactionHolder(), configuration, this::getEntity);
+            database, datasource.transactionOperations(), configuration, this::getEntity);
         this.entityMapper =
             new NitriteEntityMapper(conversionService, serdeObjectMapper, runtimeEntityRegistry);
         this.entityMapper.setHelper(this);

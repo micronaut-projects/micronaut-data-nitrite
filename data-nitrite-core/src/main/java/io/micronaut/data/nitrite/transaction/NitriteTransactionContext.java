@@ -30,6 +30,7 @@ public class NitriteTransactionContext {
 
     private final Transaction transaction;
     private final boolean readOnly;
+    private volatile boolean completed;
 
   /**
    * Create a new transaction context.
@@ -60,6 +61,20 @@ public class NitriteTransactionContext {
    */
   public boolean isReadOnly() {
       return readOnly;
+  }
+
+  /**
+   * Returns whether the transaction was committed or rolled back.
+   *
+   * @return whether the transaction has ended
+   * @since 5.2.0
+   */
+  public boolean isCompleted() {
+      return completed;
+  }
+
+  final void setCompleted() {
+      completed = true;
   }
 
     /**

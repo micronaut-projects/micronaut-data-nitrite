@@ -3,7 +3,7 @@ package io.micronaut.data.nitrite.runtime
 import io.micronaut.data.connection.ConnectionDefinition
 import io.micronaut.data.connection.ConnectionStatus
 import io.micronaut.data.nitrite.transaction.NitriteConnectionOperations
-import io.micronaut.data.nitrite.transaction.NitriteTransactionHolder
+import io.micronaut.data.nitrite.transaction.NitriteTransactionContext
 import io.micronaut.data.nitrite.transaction.DefaultNitriteTransactionOperations
 import io.micronaut.data.nitrite.transaction.NitriteTransactionOperations
 import io.micronaut.transaction.exceptions.NoTransactionException
@@ -19,8 +19,7 @@ class NitriteConnectionOperationsSpec extends Specification {
         given:
         Nitrite database = Nitrite.builder().openOrCreate()
         NitriteConnectionOperations connectionOperations = new NitriteConnectionOperations(database)
-        NitriteTransactionHolder holder = new NitriteTransactionHolder()
-        NitriteTransactionOperations transactionManager = new DefaultNitriteTransactionOperations(connectionOperations, connectionOperations, holder)
+        NitriteTransactionOperations transactionManager = new DefaultNitriteTransactionOperations(connectionOperations, connectionOperations)
 
         when:
         ConnectionDefinition definition = ConnectionDefinition.DEFAULT
@@ -60,8 +59,7 @@ class NitriteConnectionOperationsSpec extends Specification {
         transactionManager.doBegin(txStatus)
 
         then:
-        txStatus.getTransaction() != null
-        holder.get() != null
+        txStatus.getTransaction() instanceof NitriteTransactionContext
 
         cleanup:
         activeSession?.close()

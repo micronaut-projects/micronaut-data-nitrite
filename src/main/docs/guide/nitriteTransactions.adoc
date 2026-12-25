@@ -17,6 +17,22 @@ Manual rollback using `TransactionOperations`:
 
 snippet::example.TransactionService[project-base="doc-examples/nitrite-example", source="main", tags="transaction-manual-rollback", indent="0"]
 
+=== Other threads
+
+A repository call on another thread takes part in the transaction if that thread carries the propagated context of the transaction. `PropagatedContext.wrapCurrent` passes the context on to a task:
+
+[source,java]
+----
+Runnable task = PropagatedContext.wrapCurrent(() -> {
+    repository.save(entity);
+});
+CompletableFuture.runAsync(task, executor).join();
+----
+
+The transaction ends when the transactional method or callback returns, so wait for such a task before that. A call that comes later is not part of the transaction. Without the propagated context, a repository call on another thread runs outside the transaction.
+
+NOTE: A transaction that you open with `SynchronousTransactionManager.getTransaction` is not in the propagated context. Make the repository calls in `status.propagate(...)`, as with the other Micronaut Data modules.
+
 === Read-only transactions
 
 A transaction started with `@Transactional(readOnly = true)` or `TransactionOperations.executeRead` allows repository reads and rejects repository writes with `DataAccessException`. This includes entity and batch saves, updates and deletes, derived write methods, JSON and JDQL updates, and criteria updates and deletes. Rejected writes fail before entity lifecycle callbacks, cascades or stored data changes.
