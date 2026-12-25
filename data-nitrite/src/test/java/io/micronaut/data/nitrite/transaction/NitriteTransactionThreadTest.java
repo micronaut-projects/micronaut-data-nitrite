@@ -10,6 +10,7 @@ import io.micronaut.inject.qualifiers.Qualifiers;
 import io.micronaut.transaction.TransactionDefinition;
 import io.micronaut.transaction.TransactionDefinition.Propagation;
 import io.micronaut.transaction.TransactionStatus;
+import io.micronaut.transaction.exceptions.UnexpectedRollbackException;
 import io.micronaut.transaction.support.DefaultTransactionDefinition;
 import io.micronaut.transaction.support.TransactionSynchronization;
 import org.dizitart.no2.transaction.Session;
@@ -98,7 +99,7 @@ class NitriteTransactionThreadTest {
 
     @Test
     void rollbackOnlyOfTheOtherThread() {
-        assertThrows(RuntimeException.class, () -> transactions.executeWrite(status -> {
+        assertThrows(UnexpectedRollbackException.class, () -> transactions.executeWrite(status -> {
             save("here");
             onOtherThread(() -> transactions.executeWrite(participating -> {
                 save("there");
