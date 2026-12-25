@@ -561,9 +561,13 @@ public final class NitriteQueryExecutor {
         long offset = 0;
         long maxResults = -1;
         if (pageable.getMode() == Pageable.Mode.OFFSET) {
-            boolean limited = limit.maxResults() > 0;
-            offset = limited ? limit.offset() : pageable.getOffset();
-            maxResults = limited ? limit.maxResults() : pageable.getSize() > 0 ? pageable.getSize() : -1;
+            if (limit.maxResults() > 0) {
+                offset = limit.offset();
+                maxResults = limit.maxResults();
+            } else {
+                offset = pageable.getOffset();
+                maxResults = pageable.getSize() > 0 ? pageable.getSize() : -1;
+            }
         }
         if (maxRows >= 0) {
             maxResults = maxResults < 0 ? maxRows : Math.min(maxResults, maxRows);

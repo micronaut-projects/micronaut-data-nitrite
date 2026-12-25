@@ -165,20 +165,7 @@ public final class NitriteCriteriaExecutor {
         }
         // Handle count queries specially; a projected property can be a Long too, and is not a count
         if (plan.projectedFields().isEmpty() && (Long.class.equals(resultType) || long.class.equals(resultType))) {
-            String queryStr = plan.queryString();
-            if (queryStr != null && queryStr.contains(NitriteQueryOperators.GROUP)) {
-                String fieldPath = queryParser.extractGroupFieldPath(plan.parsedQuery());
-                if (fieldPath != null) {
-                    long count = readDocuments(plan, plan.innerJoin()).documents().stream()
-                        .map(doc -> doc.get(fieldPath))
-                        .filter(Objects::nonNull)
-                        .distinct()
-                        .count();
-                    return conversionService.convertRequired(count, resultType);
-                }
-            }
-            return conversionService.convertRequired(
-                readDocuments(plan, plan.innerJoin()).documents().size(), resultType);
+            return conversionService.convertRequired(count(plan), resultType);
         }
 
         DocumentRead read = readDocuments(plan, plan.projectedFields().isEmpty() || plan.innerJoin());
@@ -190,6 +177,26 @@ public final class NitriteCriteriaExecutor {
             fetchRemainingJoins(List.of(result), plan, read.nativeJoinPaths());
         }
         return result;
+    }
+
+    /**
+     * Counts the matching documents, or the distinct values of the grouped property of a
+     * {@code countDistinct}.
+     */
+    private long count(CriteriaReadPlan plan) {
+        List<Document> documents = readDocuments(plan, plan.innerJoin()).documents();
+        String queryStr = plan.queryString();
+        if (queryStr != null && queryStr.contains(NitriteQueryOperators.GROUP)) {
+            String fieldPath = queryParser.extractGroupFieldPath(plan.parsedQuery());
+            if (fieldPath != null) {
+                return documents.stream()
+                    .map(doc -> doc.get(fieldPath))
+                    .filter(Objects::nonNull)
+                    .distinct()
+                    .count();
+            }
+        }
+        return documents.size();
     }
 
     /**
