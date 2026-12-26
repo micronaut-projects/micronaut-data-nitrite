@@ -89,8 +89,8 @@ snippet::example.SpatialExample[project-base="doc-examples/nitrite-example", sou
 - Spatial queries require `micronaut-data-nitrite-spatial` at runtime
 - Geometry fields must use JTS types from `org.locationtech.jts.geom`
 - Spatial indexes are automatically created for fields annotated with `@SpatialIndex`
-- The `$near` filter uses planar distance calculations (not geodesic/spherical)
-- For geographic applications, consider the coordinate system and distance units carefully
+- The distance of the `$near` filter is in meters when the center is a valid longitude and latitude. Nitrite converts it to a radius in degrees, so the matched area is approximate, and it reaches further than the distance in some directions away from the equator
+- For a center outside the longitude and latitude ranges, the distance is in the units of the coordinates and is planar
 
 === See Also
 

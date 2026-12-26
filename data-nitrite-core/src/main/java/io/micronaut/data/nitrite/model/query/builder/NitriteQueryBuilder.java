@@ -136,7 +136,7 @@ public final class NitriteQueryBuilder implements QueryBuilder {
     }
 
     /**
-     * Collects the sort, projection, skip and limit operators that close a select, in that order.
+     * Collects the sort, projection, distinct, skip and limit operators that close a select, in that order.
      * The pipeline form wraps each as its own stage; the top-level form merges them into the query.
      *
      * @param sortObj the sort document, {@code null} when unsorted
@@ -151,6 +151,10 @@ public final class NitriteQueryBuilder implements QueryBuilder {
         }
         if (!projectionObj.isEmpty()) {
             stages.put(NitriteQueryOperators.PROJECT, projectionObj);
+            // Documents are unique by identity, so distinct only matters to a projection.
+            if (query.isDistinct()) {
+                stages.put(NitriteQueryOperators.DISTINCT, true);
+            }
         }
         if (query.offset() > 0) {
             stages.put(NitriteQueryOperators.SKIP, query.offset());

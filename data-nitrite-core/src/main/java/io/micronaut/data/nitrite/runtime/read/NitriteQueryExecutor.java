@@ -29,8 +29,10 @@ import io.micronaut.data.exceptions.NonUniqueResultException;
 import io.micronaut.data.exceptions.OptimisticLockException;
 import io.micronaut.data.model.Limit;
 import io.micronaut.data.model.Pageable;
+import io.micronaut.data.model.PersistentPropertyPath;
 import io.micronaut.data.model.query.JoinPath;
 import io.micronaut.data.model.runtime.PreparedQuery;
+import io.micronaut.data.model.runtime.QueryParameterBinding;
 import io.micronaut.data.model.runtime.RuntimePersistentEntity;
 import io.micronaut.data.model.runtime.RuntimePersistentProperty;
 import io.micronaut.data.model.runtime.StoredQuery;
@@ -223,9 +225,16 @@ public final class NitriteQueryExecutor {
 
         List<NitriteSortKey> sortKeys = querySortKeys(nq);
         Limit limit = resolveTopFirstLimit(q.getName(), nq.getQueryLimit());
+        List<String> projectedFields = getProjectedFields(nq);
+        boolean bounded = limit.maxResults() > 0;
+        if (isDistinct(nq, projectedFields)) {
+            helper.logFind(coll.getName(), filter);
+            // A second distinct row is enough to know that the result is not unique.
+            RecordStream<Document> rows = readDistinct(coll, filter, nq, sortKeys, limit, projectedFields, 2);
+            return mapOne(bounded ? firstResult(rows) : singleResult(rows), projectedFields, nq, methodName);
+        }
         NitriteFind find = findOptionsFactory.build(nq.getPageable(), sortKeys, entityFactory.apply(q.getRootEntity()));
         FindOptions findOptions = find.options();
-        boolean bounded = limit.maxResults() > 0;
         applyOffsetLimit(findOptions, nq, limit);
         boolean hasFindOptions = !sortKeys.isEmpty() || nq.getPageable().getSort().isSorted() || bounded;
         long cursorLimit = CursorWindow.withholdSortedLimit(findOptions, useCursorLimitForSortedReads);
@@ -240,11 +249,15 @@ public final class NitriteQueryExecutor {
         helper.logFind(coll.getName(), executedFilter);
         Document doc = readOne(coll, executedFilter,
             findOptions, hasFindOptions, cursorLimit, bounded, find.sortPlan());
+        return mapOne(doc, projectedFields, nq, methodName);
+    }
+
+    private <T, R> @Nullable R mapOne(@Nullable Document doc, List<String> projectedFields,
+                                      NitritePreparedQuery<T, R> nq, String methodName) {
         if (doc == null) {
             return null;
         }
 
-        List<String> projectedFields = getProjectedFields(nq);
         if (Object[].class.equals(nq.getResultType()) && !projectedFields.isEmpty()) {
             RuntimePersistentEntity<?> entity = entityFactory.apply(nq.getRootEntity());
             return projectionMapper.mapDocument(doc, projectedFields, entity, nq.getResultType(), false);
@@ -477,53 +490,90 @@ public final class NitriteQueryExecutor {
         }
 
         // Setup sort and limit
-        List<NitriteSortKey> sortKeys = querySortKeys(nq);
-        Limit limit = resolveTopFirstLimit(q.getName(), nq.getQueryLimit());
-        NitriteFind find = findOptionsFactory.build(nq.getPageable(), sortKeys, entityFactory.apply(q.getRootEntity()));
-        FindOptions findOptions = find.options();
-        applyOffsetLimit(findOptions, nq, limit);
-        // A sorted find is issued unbounded and bounded while its cursor is read: see CursorWindow.
-        final long cursorLimit = CursorWindow.withholdSortedLimit(findOptions, useCursorLimitForSortedReads);
-
         String methodName = q.getName();
+        List<NitriteSortKey> sortKeys = querySortKeys(nq);
+        Limit limit = resolveTopFirstLimit(methodName, nq.getQueryLimit());
+        AggregationCall aggregation = aggregationCall(methodName);
+        List<String> projectedFields = getProjectedFields(nq);
+        RecordStream<Document> cursor;
+        if (aggregation == null && isDistinct(nq, projectedFields)) {
+            cursor = readDistinct(coll, filter, nq, sortKeys, limit, projectedFields, -1);
+        } else {
+            NitriteFind find = findOptionsFactory.build(nq.getPageable(), sortKeys, entityFactory.apply(q.getRootEntity()));
+            FindOptions findOptions = find.options();
+            applyOffsetLimit(findOptions, nq, limit);
+            // A sorted find is issued unbounded and bounded while its cursor is read: see CursorWindow.
+            long cursorLimit = CursorWindow.withholdSortedLimit(findOptions, useCursorLimitForSortedReads);
+            cursor = read(coll, filter, findOptions, cursorLimit, find.sortPlan());
+        }
 
         // Aggregation with findAll returns a single aggregated value
-        AggregationCall aggregation = aggregationCall(methodName);
         if (aggregation != null) {
-            var cursor = read(coll, filter, findOptions, cursorLimit, find.sortPlan());
             return Collections.singletonList(aggregate(cursor.toList(), aggregation, nq));
         }
 
-        List<String> projectedFields = getProjectedFields(nq);
         if (Object[].class.equals(nq.getResultType()) && !projectedFields.isEmpty()) {
-            var cursor = read(coll, filter, findOptions, cursorLimit, find.sortPlan());
             RuntimePersistentEntity<?> entity = entityFactory.apply(nq.getRootEntity());
             return projectionMapper.mapResults(cursor, projectedFields, entity, nq.getResultType(), false);
         }
 
         // Handle DTO projection
         if (nq.isDtoProjection()) {
-            return mapDtoResults(read(coll, filter, findOptions, cursorLimit, find.sortPlan()), nq);
+            return mapDtoResults(cursor, nq);
         }
 
         // Handle native single-field projection
         if (!nq.getResultType().equals(nq.getRootEntity())) {
             List<String> nativeFields = nativeProjectionFields(projectedFields, nq, methodName);
             if (!nativeFields.isEmpty()) {
-                var cursor = read(coll, filter, findOptions, cursorLimit, find.sortPlan());
                 RuntimePersistentEntity<?> entity = entityFactory.apply(nq.getRootEntity());
                 return projectionMapper.mapResults(cursor, nativeFields, entity, nq.getResultType(), false);
             }
         }
 
         // Handle full entity load
-        var cursor = read(coll, filter, findOptions, cursorLimit, find.sortPlan());
         List<R> results = new ArrayList<>();
         for (Document doc : cursor) {
             results.add(nq.getResultType().cast(entityMapperHandler.loadEntity(doc, nq.getRootEntity())));
         }
         fetchJoins(results, nq);
         return results;
+    }
+
+    private boolean isDistinct(NitritePreparedQuery<?, ?> nq, List<String> projectedFields) {
+        return !projectedFields.isEmpty()
+            && (queryParser.isDistinctProjection(nq.getQuery()) || GeneratedQueryParser.isDistinctProjection(nq.getQuery()));
+    }
+
+    /**
+     * Reads the distinct rows of a projection. The find carries the sort but not the row window,
+     * which would otherwise count documents rather than distinct rows.
+     *
+     * @param maxRows the most rows the caller needs, or a negative number for all of them
+     */
+    private RecordStream<Document> readDistinct(NitriteCollection coll, Filter filter, NitritePreparedQuery<?, ?> nq,
+                                                List<NitriteSortKey> sortKeys, Limit limit, List<String> projectedFields,
+                                                long maxRows) {
+        RuntimePersistentEntity<?> entity = entityFactory.apply(nq.getRootEntity());
+        Pageable pageable = nq.getPageable();
+        NitriteFind find = findOptionsFactory.build(Pageable.from(pageable.getSort()), sortKeys, entity);
+        RecordStream<Document> cursor = read(coll, filter, find.options(), -1, find.sortPlan());
+        long offset = 0;
+        long maxResults = -1;
+        if (pageable.getMode() == Pageable.Mode.OFFSET) {
+            if (limit.maxResults() > 0) {
+                offset = limit.offset();
+                maxResults = limit.maxResults();
+            } else {
+                offset = pageable.getOffset();
+                maxResults = pageable.getSize() > 0 ? pageable.getSize() : -1;
+            }
+        }
+        if (maxRows >= 0) {
+            maxResults = maxResults < 0 ? maxRows : Math.min(maxResults, maxRows);
+        }
+        return RecordStream.fromIterable(CollectionProjectionMapper.window(
+            projectionMapper.distinct(cursor, projectedFields, entity, nq.getResultType(), nq.isDtoProjection()), offset, maxResults));
     }
 
     /**
@@ -535,7 +585,9 @@ public final class NitriteQueryExecutor {
      */
     public Optional<Number> executeUpdate(@NonNull PreparedQuery<?, ?> q, NitritePreparedQuery<?, ?> nq) {
         helper.checkWritable();
+        RuntimePersistentEntity<?> entity = entityFactory.apply(nq.getRootEntity());
         Object[] jsonParams = buildJsonParameterValues(nq);
+        populateAutoPopulatedParameters(nq, entity, jsonParams);
         Map<String, Object> namedParameters = buildNamedParameterValues(nq);
 
         Map<String, Object> updateOperations = buildUpdateOperations(nq, jsonParams);
@@ -546,7 +598,6 @@ public final class NitriteQueryExecutor {
         Filter filter = updateFilter(q, nq, jsonParams, namedParameters);
         Filter finalFilter = filter != null ? filter : nq.getNitriteFilter();
         NitriteCollection collection = collectionFactory.apply(nq.getRootEntity());
-        RuntimePersistentEntity<?> entity = entityFactory.apply(nq.getRootEntity());
         boolean versioned = isOptimisticLocking(q, entity);
         long count;
         if (requiresDocumentUpdate(updateOperations)) {
@@ -564,6 +615,32 @@ public final class NitriteQueryExecutor {
             throw new OptimisticLockException("Execute update returned unexpected row count. Expected: 1 got: 0");
         }
         return Optional.of(count);
+    }
+
+    /**
+     * Fills in the parameters no method argument supplies: the next version of a version-restricted
+     * update, and auto-populated properties such as an updated timestamp.
+     */
+    private void populateAutoPopulatedParameters(NitritePreparedQuery<?, ?> nq, RuntimePersistentEntity<?> entity, Object[] jsonParams) {
+        List<QueryParameterBinding> bindings = nq.getQueryBindings();
+        if (bindings == null) {
+            return;
+        }
+        for (int i = 0; i < bindings.size(); i++) {
+            QueryParameterBinding binding = bindings.get(i);
+            if (!binding.isAutoPopulated() || binding.isRequiresPreviousPopulatedValue()
+                || binding.getParameterIndex() != -1 || binding.getValue() != null) {
+                continue;
+            }
+            PersistentPropertyPath path = entity.getPropertyPath(binding.getRequiredPropertyPath());
+            if (path == null || !(path.getProperty() instanceof RuntimePersistentProperty<?> property)) {
+                continue;
+            }
+            QueryParameterBinding previous = binding.getPreviousPopulatedValueParameter();
+            Object previousValue = previous == null ? null
+                : valueConverter.convertWithTemporalHandling(nq.getParameterArray()[previous.getParameterIndex()], property.getType());
+            jsonParams[i] = toFilterValue(helper.autoPopulate(property, previousValue));
+        }
     }
 
     private long updateEachDocument(NitriteCollection collection, Filter filter, Map<String, Object> updateOperations,
@@ -797,6 +874,7 @@ public final class NitriteQueryExecutor {
      * This operation bypasses normal result projection and mapping entirely to efficiently size
      * the query result directly from the Nitrite cursor. It natively supports {@code COUNT_DISTINCT}
      * by resolving a nested {@code $group} stage if present in the translated JSON string.
+     * A distinct projection counts its distinct rows, so that the total of a page matches its content.
      *
      * @param nq the compiled Nitrite prepared query holding the exact filter
      * @return the total number of documents matching the query filter
@@ -804,6 +882,11 @@ public final class NitriteQueryExecutor {
     public long count(NitritePreparedQuery<?, ?> nq) {
         NitriteCollection collection = collectionFactory.apply(nq.getRootEntity());
         helper.logFind(collection.getName(), nq.getNitriteFilter());
+        List<String> projectedFields = getProjectedFields(nq);
+        if (isDistinct(nq, projectedFields)) {
+            return projectionMapper.distinct(collection.find(nq.getNitriteFilter()), projectedFields,
+                entityFactory.apply(nq.getRootEntity()), nq.getResultType(), nq.isDtoProjection()).count();
+        }
         return collection.find(nq.getNitriteFilter()).size();
     }
 

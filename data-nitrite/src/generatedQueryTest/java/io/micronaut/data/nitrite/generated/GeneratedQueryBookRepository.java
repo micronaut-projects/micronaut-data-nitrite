@@ -236,4 +236,11 @@ public interface GeneratedQueryBookRepository extends CrudRepository<GeneratedQu
    * @return the matching projections
    */
   List<GeneratedQueryBookDto> searchByTitle(String title);
+
+  /**
+   * Distinct projection over the generated {@code SELECT DISTINCT} shape.
+   *
+   * @return each genre once
+   */
+  List<String> findDistinctGenre();
 }

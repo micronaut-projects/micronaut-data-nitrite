@@ -25,6 +25,7 @@ import io.micronaut.data.nitrite.model.query.NitriteQueryOperators;
 import java.math.BigDecimal;
 import java.math.BigInteger;
 import java.util.ArrayList;
+import java.util.Collections;
 import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
@@ -225,6 +226,28 @@ public final class NitriteQueryParser {
                 .toList();
         }
         return List.of();
+    }
+
+    /**
+     * Check if a JSON query asks for the distinct values of its projection.
+     *
+     * @param jsonQuery the JSON query string
+     * @return true if the projection is distinct
+     * @since 5.2.0
+     */
+    public boolean isDistinctProjection(@Nullable String jsonQuery) {
+        if (jsonQuery == null || !jsonQuery.contains(NitriteQueryOperators.DISTINCT)) {
+            return false;
+        }
+        try {
+            Object parsed = parseJson(jsonQuery);
+            List<?> stages = parsed instanceof List<?> pipeline ? pipeline : Collections.singletonList(parsed);
+            return stages.stream().anyMatch(stage ->
+                stage instanceof Map<?, ?> map && Boolean.TRUE.equals(map.get(NitriteQueryOperators.DISTINCT)));
+        } catch (Exception _) {
+            // Best-effort JSON parsing; a SQL-shaped query is not a JSON projection
+            return false;
+        }
     }
 
     /**

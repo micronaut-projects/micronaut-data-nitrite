@@ -1,6 +1,7 @@
 package io.micronaut.data.nitrite.runtime
 
 import io.micronaut.core.beans.BeanProperty
+import io.micronaut.data.model.runtime.RuntimePersistentProperty
 import io.micronaut.data.model.Sort
 import io.micronaut.data.nitrite.model.query.builder.NitriteSortKey
 import org.dizitart.no2.collection.Document
@@ -85,5 +86,10 @@ class CountingOperationsHelper implements NitriteOperationsHelper {
 
     @Override
     void logDelete(String collection, Filter filter) {
+    }
+
+    @Override
+    Object autoPopulate(RuntimePersistentProperty<?> property, Object previousValue) {
+        throw new UnsupportedOperationException()
     }
 }

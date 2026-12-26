@@ -912,6 +912,11 @@ public final class DefaultNitriteRepositoryOperations extends AbstractRepository
         return entityMapper.toFilterValue(value);
     }
 
+    @Override
+    public @Nullable Object autoPopulate(RuntimePersistentProperty<?> property, @Nullable Object previousValue) {
+        return runtimeEntityRegistry.autoPopulateRuntimeProperty(property, previousValue);
+    }
+
     /**
      * Find one entity by prepared query.
      *

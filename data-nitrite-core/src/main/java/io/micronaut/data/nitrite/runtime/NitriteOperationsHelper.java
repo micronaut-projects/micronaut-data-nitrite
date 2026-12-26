@@ -19,6 +19,7 @@ import io.micronaut.core.annotation.Internal;
 import io.micronaut.core.annotation.Nullable;
 import io.micronaut.core.beans.BeanProperty;
 import io.micronaut.data.model.Sort;
+import io.micronaut.data.model.runtime.RuntimePersistentProperty;
 import io.micronaut.data.nitrite.model.query.builder.NitriteSortKey;
 import org.dizitart.no2.collection.Document;
 import org.dizitart.no2.collection.NitriteCollection;
@@ -78,6 +79,16 @@ public interface NitriteOperationsHelper {
      * @return the converted value
      */
     @Nullable Object toFilterValue(@Nullable Object value);
+
+    /**
+     * Computes the value of an auto-populated property.
+     *
+     * @param property the property
+     * @param previousValue the value the property had, if known
+     * @return the value to store
+     * @since 5.2.0
+     */
+    @Nullable Object autoPopulate(RuntimePersistentProperty<?> property, @Nullable Object previousValue);
 
     /**
      * Logs an insert operation.
