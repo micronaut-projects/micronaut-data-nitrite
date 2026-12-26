@@ -45,11 +45,11 @@ class VersionedBookTemporalRepositoryTest {
 
         VersionedBookTemporal updated = versionedBookTemporalRepository.findById(book.getId()).orElseThrow();
         assertEquals("New Title", updated.getTitle());
-        assertNotNull(updated.getVersion());
-        assertFalse(updated.getVersion().isBefore(version));
+        assertTrue(updated.getVersion().isAfter(version));
 
+        // A second caller that still holds the original version is rejected
         assertThrows(OptimisticLockException.class,
-            () -> versionedBookTemporalRepository.updateTitle(book.getId(), "Stale Title", Instant.EPOCH));
+            () -> versionedBookTemporalRepository.updateTitle(book.getId(), "Stale Title", version));
         assertEquals("New Title", versionedBookTemporalRepository.findById(book.getId()).orElseThrow().getTitle());
     }
 
