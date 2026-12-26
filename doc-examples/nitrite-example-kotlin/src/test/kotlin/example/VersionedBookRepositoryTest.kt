@@ -1,5 +1,6 @@
 package example
 
+import io.micronaut.data.exceptions.OptimisticLockException
 import io.micronaut.test.extensions.junit5.annotation.MicronautTest
 import jakarta.inject.Inject
 import org.junit.jupiter.api.AfterEach
@@ -7,6 +8,7 @@ import org.junit.jupiter.api.Test
 import org.junit.jupiter.api.Assertions.assertEquals
 import org.junit.jupiter.api.Assertions.assertNotNull
 import org.junit.jupiter.api.Assertions.assertNull
+import org.junit.jupiter.api.Assertions.assertThrows
 
 @MicronautTest(transactional = false)
 class VersionedBookRepositoryTest {
@@ -33,6 +35,23 @@ class VersionedBookRepositoryTest {
         val found = versionedBookRepository.findById(book.id!!).orElse(null)
         assertNotNull(found)
         assertEquals(0, found!!.version)
+    }
+
+    @Test
+    fun testPartialUpdateWithVersion() {
+        val book = versionedBookRepository.save(VersionedBook("Initial Title"))
+
+        versionedBookRepository.updateTitle(book.id!!, "New Title", 0L)
+
+        val updated = versionedBookRepository.findById(book.id!!).orElseThrow()
+        assertEquals("New Title", updated.title)
+        assertEquals(1, updated.version)
+
+        // The stored version is now 1, so 0 is stale
+        assertThrows(OptimisticLockException::class.java) {
+            versionedBookRepository.updateTitle(book.id!!, "Stale Title", 0L)
+        }
+        assertEquals("New Title", versionedBookRepository.findById(book.id!!).orElseThrow().title)
     }
 
     @Test

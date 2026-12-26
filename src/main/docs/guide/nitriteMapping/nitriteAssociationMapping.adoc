@@ -124,6 +124,9 @@ snippet::example.CompositeFkChild[project-base="doc-examples/nitrite-example", s
 
 * https://docs.micronaut.io/latest/api/io/micronaut/core/annotation/Creator.html[@Creator] marks the constructor Micronaut Data uses to hydrate the entity on read. It is **required** here: because the parent association is a constructor argument, the resolved `CompositeFkParent` is passed in at construction time rather than through a setter.
 
+[.multi-language-text.lang-scala]
+NOTE: The Scala example is a case class with one constructor, so it does not need `@Creator`.
+
 The `@JoinColumns` annotation pairs each local `@JoinColumn` with the `referencedColumnName` on `CompositeFkParent` it corresponds to, so the join is resolved on both `tenantId` and `refId` together.
 
 [IMPORTANT]
