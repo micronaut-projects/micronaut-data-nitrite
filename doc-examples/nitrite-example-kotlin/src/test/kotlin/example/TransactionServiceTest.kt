@@ -33,6 +33,15 @@ class TransactionServiceTest {
     }
 
     @Test
+    fun testSaveOnAnotherThread() {
+        transactionService.saveOnAnotherThread("Book from another thread")
+
+        val books = bookRepository.findAll()
+        assertEquals(1, books.size)
+        assertEquals("Book from another thread", books[0].title)
+    }
+
+    @Test
     fun testNonTransactionalOperation() {
         // Save without transaction
         transactionService.logWithoutTransaction("Non-transactional Book")

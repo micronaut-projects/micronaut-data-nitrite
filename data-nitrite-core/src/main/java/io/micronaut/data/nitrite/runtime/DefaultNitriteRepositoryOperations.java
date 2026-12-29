@@ -569,6 +569,7 @@ public final class DefaultNitriteRepositoryOperations extends AbstractRepository
                 NitriteCollection collection = getCollection(operation.getRootEntity());
                 logDelete(collection.getName(), Filter.ALL);
                 Filter filter = resolveDeleteFilter(collection, Filter.ALL);
+                // Only an active transaction narrows the filter; clear() is not part of a transaction.
                 if (!Filter.ALL.equals(filter)) {
                     long removed = collection.remove(filter, false).getAffectedCount();
                     return Optional.of(removed);

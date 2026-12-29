@@ -198,14 +198,16 @@ class NativeRepositoryTest {
         }
 
         private void rejectsOverlappingWritesAndCommitsAfterTheLastOne() {
+            CountDownLatch rejected = new CountDownLatch(1);
             CompletableFuture<Void> transaction = CompletableFuture.runAsync(() -> operations.executeWrite(status -> {
                 inTransactionOnOtherThread(() -> save(7L, BlockingWriteListener.HELD));
                 await(listener.entered);
                 assertThrows(DataAccessException.class, () -> save(8L, "overlapping"));
+                rejected.countDown();
                 return null;
             }));
             try {
-                await(listener.entered);
+                await(rejected);
                 assertThrows(TimeoutException.class, () -> transaction.get(300, TimeUnit.MILLISECONDS));
             } finally {
                 listener.release.countDown();

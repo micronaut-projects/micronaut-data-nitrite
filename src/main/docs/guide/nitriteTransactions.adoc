@@ -21,19 +21,16 @@ snippet::example.TransactionService[project-base="doc-examples/nitrite-example",
 
 A repository call on another thread takes part in the transaction if that thread carries the propagated context of the transaction. `PropagatedContext.wrapCurrent` passes the context on to a task:
 
-[source,java]
-----
-Runnable task = PropagatedContext.wrapCurrent(() -> {
-    repository.save(entity);
-});
-CompletableFuture.runAsync(task, executor).join();
-----
+snippet::example.TransactionService[project-base="doc-examples/nitrite-example", source="main", tags="transaction-other-thread", indent="0"]
 
-The transaction ends when the transactional method or callback returns, so wait for such a task before that. A call that comes later is not part of the transaction. Without the propagated context, a repository call on another thread runs outside the transaction.
+* `PropagatedContext.wrapCurrent` captures the context while the transaction is active
+* The transaction ends when the transactional method or callback returns, so wait for the task before that
+
+A call that comes later is not part of the transaction. Without the propagated context, a repository call on another thread runs outside the transaction.
 
 Run writes in the same transaction one at a time when handing work between threads. If another thread is already writing in that transaction, a repository write throws `DataAccessException` before it invokes entity callbacks or changes stored data. Reads are not guarded this way: a read that is still running when the transaction ends can fail.
 
-A `deleteAll()` in a transaction deletes the rows that the transaction sees when it is called. Rows that other callers insert before the commit are kept. A delete with a condition differs: Nitrite applies the condition again at commit, so it also deletes matching rows inserted in the meantime.
+A `deleteAll()` in a transaction deletes the rows that the transaction sees when it is called. Rows that other callers insert before the commit are kept, unless a row has the same assigned `Long` ID as one that the transaction saw: the ID is the document key, so the delete removes the replacement too. A delete with a condition differs: Nitrite applies the condition again at commit, so it also deletes matching rows inserted in the meantime.
 
 NOTE: A transaction that you open with `SynchronousTransactionManager.getTransaction` is not in the propagated context. Make the repository calls in `status.propagate(...)`, as with the other Micronaut Data modules.
 
