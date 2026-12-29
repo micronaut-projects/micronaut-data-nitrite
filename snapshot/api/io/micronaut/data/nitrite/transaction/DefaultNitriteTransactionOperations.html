@@ -62,12 +62,13 @@ loadScripts(document, 'script');</script>
 <li><a href="#method-summary" tabindex="0">Method Summary</a></li>
 <li><a href="#constructor-detail" tabindex="0">Constructor Details</a>
 <ol class="toc-list">
-<li><a href="#%3Cinit%3E(io.micronaut.data.nitrite.transaction.NitriteConnectionOperations,io.micronaut.data.connection.SynchronousConnectionManager,io.micronaut.data.nitrite.transaction.NitriteTransactionHolder)" tabindex="0">DefaultNitriteTransactionOperations(NitriteConnectionOperations, SynchronousConnectionManager, NitriteTransactionHolder)</a></li>
+<li><a href="#%3Cinit%3E(io.micronaut.data.nitrite.transaction.NitriteConnectionOperations,io.micronaut.data.connection.SynchronousConnectionManager)" tabindex="0">DefaultNitriteTransactionOperations(NitriteConnectionOperations, SynchronousConnectionManager)</a></li>
 </ol>
 </li>
 <li><a href="#method-detail" tabindex="0">Method Details</a>
 <ol class="toc-list">
 <li><a href="#getConnection()" tabindex="0">getConnection()</a></li>
+<li><a href="#findTransactionContext()" tabindex="0">findTransactionContext()</a></li>
 </ol>
 </li>
 </ol>
@@ -108,16 +109,16 @@ infrastructure. Uses Nitrite <code>Session</code> as the connection type.
 sessions, which are tracked via Micronaut's internal propagation mechanisms (rather than a manual
 ThreadLocal).
 
-<p>The active <code>Transaction</code> is bound to <a href="NitriteTransactionHolder.html" title="class in io.micronaut.data.nitrite.transaction"><code>NitriteTransactionHolder</code></a> during <code>doBegin(DefaultTransactionStatus)</code>. This side-channel is required because Nitrite collection
-access must be performed through the <code>Transaction</code> object to participate in the
-transaction, but the standard Micronaut Data repository operations API does not pass transaction
-context through the call stack.
+<p>Collection access takes part in a transaction only through its <code>Transaction</code> object. The
+repository operations get it from <a href="#findTransactionContext()"><code>findTransactionContext()</code></a>, which reads the transaction
+status in the propagated context. So a repository call takes part in the transaction on every
+thread that the context is propagated to.
 
 <h2 id="important-design-note-heading">Important Design Note</h2>
 
-<p>Only <b>one</b> manual ThreadLocal exists in this stack: <a href="NitriteTransactionHolder.html" title="class in io.micronaut.data.nitrite.transaction"><code>NitriteTransactionHolder</code></a>.
-<a href="NitriteConnectionOperations.html" title="class in io.micronaut.data.nitrite.transaction"><code>NitriteConnectionOperations</code></a> must remain stateless and let the framework handle connection
-tracking to avoid inconsistent session states in nested or propagated transactions.</div>
+<p>This class and <a href="NitriteConnectionOperations.html" title="class in io.micronaut.data.nitrite.transaction"><code>NitriteConnectionOperations</code></a> must not use a ThreadLocal. A transaction
+that is bound to a thread is missing on the other threads that work for it, and may stay behind
+on a pooled thread.</div>
 <dl class="notes">
 <dt>Since:</dt>
 <dd>5.2.0</dd>
@@ -134,9 +135,8 @@ tracking to avoid inconsistent session states in nested or propagated transactio
 <div class="summary-table two-column-summary">
 <div class="table-header col-first">Constructor</div>
 <div class="table-header col-last">Description</div>
-<div class="col-constructor-name even-row-color"><code><a href="#%3Cinit%3E(io.micronaut.data.nitrite.transaction.NitriteConnectionOperations,io.micronaut.data.connection.SynchronousConnectionManager,io.micronaut.data.nitrite.transaction.NitriteTransactionHolder)" class="member-name-link">DefaultNitriteTransactionOperations</a><wbr>(<a href="NitriteConnectionOperations.html" title="class in io.micronaut.data.nitrite.transaction">NitriteConnectionOperations</a>&nbsp;connectionOperations,
- io.micronaut.data.connection.SynchronousConnectionManager&lt;org.dizitart.no2.transaction.Session&gt;&nbsp;synchronousConnectionManager,
- <a href="NitriteTransactionHolder.html" title="class in io.micronaut.data.nitrite.transaction">NitriteTransactionHolder</a>&nbsp;holder)</code></div>
+<div class="col-constructor-name even-row-color"><code><a href="#%3Cinit%3E(io.micronaut.data.nitrite.transaction.NitriteConnectionOperations,io.micronaut.data.connection.SynchronousConnectionManager)" class="member-name-link">DefaultNitriteTransactionOperations</a><wbr>(<a href="NitriteConnectionOperations.html" title="class in io.micronaut.data.nitrite.transaction">NitriteConnectionOperations</a>&nbsp;connectionOperations,
+ io.micronaut.data.connection.SynchronousConnectionManager&lt;org.dizitart.no2.transaction.Session&gt;&nbsp;synchronousConnectionManager)</code></div>
 <div class="col-last even-row-color">
 <div class="block">Create a new Nitrite transaction operations instance.</div>
 </div>
@@ -154,9 +154,14 @@ tracking to avoid inconsistent session states in nested or propagated transactio
 <div class="table-header col-first">Modifier and Type</div>
 <div class="table-header col-second">Method</div>
 <div class="table-header col-last">Description</div>
-<div class="col-first even-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab4"><code>org.dizitart.no2.transaction.Session</code></div>
-<div class="col-second even-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab4"><code><a href="#getConnection()" class="member-name-link">getConnection</a>()</code></div>
-<div class="col-last even-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab4">&nbsp;</div>
+<div class="col-first even-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab4"><code>@Nullable <a href="NitriteTransactionContext.html" title="class in io.micronaut.data.nitrite.transaction">NitriteTransactionContext</a></code></div>
+<div class="col-second even-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab4"><code><a href="#findTransactionContext()" class="member-name-link">findTransactionContext</a>()</code></div>
+<div class="col-last even-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab4">
+<div class="block">Finds the transaction that repository calls take part in.</div>
+</div>
+<div class="col-first odd-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab4"><code>org.dizitart.no2.transaction.Session</code></div>
+<div class="col-second odd-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab4"><code><a href="#getConnection()" class="member-name-link">getConnection</a>()</code></div>
+<div class="col-last odd-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab4">&nbsp;</div>
 </div>
 </div>
 </div>
@@ -184,18 +189,16 @@ tracking to avoid inconsistent session states in nested or propagated transactio
 <h2>Constructor Details</h2>
 <ul class="member-list">
 <li>
-<section class="detail" id="&lt;init&gt;(io.micronaut.data.nitrite.transaction.NitriteConnectionOperations,io.micronaut.data.connection.SynchronousConnectionManager,io.micronaut.data.nitrite.transaction.NitriteTransactionHolder)">
+<section class="detail" id="&lt;init&gt;(io.micronaut.data.nitrite.transaction.NitriteConnectionOperations,io.micronaut.data.connection.SynchronousConnectionManager)">
 <h3>DefaultNitriteTransactionOperations</h3>
 <div class="horizontal-scroll">
 <div class="member-signature"><span class="modifiers">public</span>&nbsp;<span class="element-name">DefaultNitriteTransactionOperations</span><wbr><span class="parameters">(<a href="NitriteConnectionOperations.html" title="class in io.micronaut.data.nitrite.transaction">NitriteConnectionOperations</a>&nbsp;connectionOperations,
- io.micronaut.data.connection.SynchronousConnectionManager&lt;org.dizitart.no2.transaction.Session&gt;&nbsp;synchronousConnectionManager,
- <a href="NitriteTransactionHolder.html" title="class in io.micronaut.data.nitrite.transaction">NitriteTransactionHolder</a>&nbsp;holder)</span></div>
+ io.micronaut.data.connection.SynchronousConnectionManager&lt;org.dizitart.no2.transaction.Session&gt;&nbsp;synchronousConnectionManager)</span></div>
 <div class="block">Create a new Nitrite transaction operations instance.</div>
 <dl class="notes">
 <dt>Parameters:</dt>
 <dd><code>connectionOperations</code> - the connection operations</dd>
 <dd><code>synchronousConnectionManager</code> - the synchronous connection manager</dd>
-<dd><code>holder</code> - the transaction context holder</dd>
 </dl>
 </div>
 </section>
@@ -216,6 +219,24 @@ tracking to avoid inconsistent session states in nested or propagated transactio
 <dl class="notes">
 <dt>Specified by:</dt>
 <dd><code>getConnection</code>&nbsp;in interface&nbsp;<code>io.micronaut.transaction.TransactionOperations&lt;org.dizitart.no2.transaction.Session&gt;</code></dd>
+</dl>
+</div>
+</section>
+</li>
+<li>
+<section class="detail" id="findTransactionContext()">
+<h3>findTransactionContext</h3>
+<div class="horizontal-scroll">
+<div class="member-signature"><span class="annotations">@Nullable
+</span><span class="modifiers">public</span>&nbsp;<span class="return-type">@Nullable <a href="NitriteTransactionContext.html" title="class in io.micronaut.data.nitrite.transaction">NitriteTransactionContext</a></span>&nbsp;<span class="element-name">findTransactionContext</span>()</div>
+<div class="block">Finds the transaction that repository calls take part in.
+
+<p>The innermost status decides. It has no transaction in a scope that runs without one, such
+as <code>NOT_SUPPORTED</code>, and a context can outlive its transaction. Repository calls run
+outside a transaction in both cases.</div>
+<dl class="notes">
+<dt>Returns:</dt>
+<dd>the context of the active transaction, or null if there is none</dd>
 </dl>
 </div>
 </section>

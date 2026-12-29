@@ -127,10 +127,6 @@ loadScripts(document, 'script');</script>
 <dd>
 <div class="block">Between operator.</div>
 </dd>
-<dt><a href="io/micronaut/data/nitrite/transaction/NitriteTransactionHolder.html#bind(io.micronaut.data.nitrite.transaction.NitriteTransactionContext)" class="member-name-link">bind(NitriteTransactionContext)</a> - Method in class io.micronaut.data.nitrite.transaction.<a href="io/micronaut/data/nitrite/transaction/NitriteTransactionHolder.html" title="class in io.micronaut.data.nitrite.transaction">NitriteTransactionHolder</a></dt>
-<dd>
-<div class="block">Bind a transaction context to the current thread.</div>
-</dd>
 <dt><a href="io/micronaut/data/nitrite/runtime/query/ast/CompiledNitriteFilter.html#bind(java.lang.Object%5B%5D,java.util.Map)" class="member-name-link">bind(Object[], Map)</a> - Method in interface io.micronaut.data.nitrite.runtime.query.ast.<a href="io/micronaut/data/nitrite/runtime/query/ast/CompiledNitriteFilter.html" title="interface in io.micronaut.data.nitrite.runtime.query.ast">CompiledNitriteFilter</a></dt>
 <dd>
 <div class="block">Bind the compiled filter structure to actual parameter values.</div>
@@ -247,10 +243,6 @@ serialize/reparse round trip <a href="io/micronaut/data/nitrite/model/query/buil
 <dt><a href="io/micronaut/data/nitrite/runtime/query/ast/NitriteFilterAST.OrNode.html#children()" class="member-name-link">children()</a> - Method in record class io.micronaut.data.nitrite.runtime.query.ast.<a href="io/micronaut/data/nitrite/runtime/query/ast/NitriteFilterAST.OrNode.html" title="class in io.micronaut.data.nitrite.runtime.query.ast">NitriteFilterAST.OrNode</a></dt>
 <dd>
 <div class="block">Returns the value of the <a href="./io/micronaut/data/nitrite/runtime/query/ast/NitriteFilterAST.OrNode.html#param-children"><code>children</code></a> record component.</div>
-</dd>
-<dt><a href="io/micronaut/data/nitrite/transaction/NitriteTransactionHolder.html#clear()" class="member-name-link">clear()</a> - Method in class io.micronaut.data.nitrite.transaction.<a href="io/micronaut/data/nitrite/transaction/NitriteTransactionHolder.html" title="class in io.micronaut.data.nitrite.transaction">NitriteTransactionHolder</a></dt>
-<dd>
-<div class="block">Clears the current transaction context.</div>
 </dd>
 <dt><a href="io/micronaut/data/nitrite/operations/NitriteIndexManagement.IndexScope.html#close()" class="member-name-link">close()</a> - Method in class io.micronaut.data.nitrite.operations.<a href="io/micronaut/data/nitrite/operations/NitriteIndexManagement.IndexScope.html" title="class in io.micronaut.data.nitrite.operations">NitriteIndexManagement.IndexScope</a></dt>
 <dd>
@@ -489,7 +481,7 @@ intermediate value's fields (e.g.</div>
 <dd>
 <div class="block">Default implementation of <a href="io/micronaut/data/nitrite/transaction/NitriteTransactionOperations.html" title="interface in io.micronaut.data.nitrite.transaction"><code>NitriteTransactionOperations</code></a> for Nitrite databases.</div>
 </dd>
-<dt><a href="io/micronaut/data/nitrite/transaction/DefaultNitriteTransactionOperations.html#%3Cinit%3E(io.micronaut.data.nitrite.transaction.NitriteConnectionOperations,io.micronaut.data.connection.SynchronousConnectionManager,io.micronaut.data.nitrite.transaction.NitriteTransactionHolder)" class="member-name-link">DefaultNitriteTransactionOperations(NitriteConnectionOperations, SynchronousConnectionManager, NitriteTransactionHolder)</a> - Constructor for class io.micronaut.data.nitrite.transaction.<a href="io/micronaut/data/nitrite/transaction/DefaultNitriteTransactionOperations.html" title="class in io.micronaut.data.nitrite.transaction">DefaultNitriteTransactionOperations</a></dt>
+<dt><a href="io/micronaut/data/nitrite/transaction/DefaultNitriteTransactionOperations.html#%3Cinit%3E(io.micronaut.data.nitrite.transaction.NitriteConnectionOperations,io.micronaut.data.connection.SynchronousConnectionManager)" class="member-name-link">DefaultNitriteTransactionOperations(NitriteConnectionOperations, SynchronousConnectionManager)</a> - Constructor for class io.micronaut.data.nitrite.transaction.<a href="io/micronaut/data/nitrite/transaction/DefaultNitriteTransactionOperations.html" title="class in io.micronaut.data.nitrite.transaction">DefaultNitriteTransactionOperations</a></dt>
 <dd>
 <div class="block">Create a new Nitrite transaction operations instance.</div>
 </dd>
@@ -818,6 +810,16 @@ is not a bare identity equality.</div>
 </dd>
 <dt><a href="io/micronaut/data/nitrite/runtime/DefaultNitriteRepositoryOperations.html#executeUpdate(io.micronaut.data.model.runtime.PreparedQuery)" class="member-name-link">executeUpdate(PreparedQuery)</a> - Method in class io.micronaut.data.nitrite.runtime.<a href="io/micronaut/data/nitrite/runtime/DefaultNitriteRepositoryOperations.html" title="class in io.micronaut.data.nitrite.runtime">DefaultNitriteRepositoryOperations</a></dt>
 <dd>&nbsp;</dd>
+<dt><a href="io/micronaut/data/nitrite/runtime/DefaultNitriteRepositoryOperations.html#executeWrite(java.util.function.Supplier)" class="member-name-link">executeWrite(Supplier)</a> - Method in class io.micronaut.data.nitrite.runtime.<a href="io/micronaut/data/nitrite/runtime/DefaultNitriteRepositoryOperations.html" title="class in io.micronaut.data.nitrite.runtime">DefaultNitriteRepositoryOperations</a></dt>
+<dd>&nbsp;</dd>
+<dt><a href="io/micronaut/data/nitrite/runtime/NitriteOperationsHelper.html#executeWrite(java.util.function.Supplier)" class="member-name-link">executeWrite(Supplier)</a> - Method in interface io.micronaut.data.nitrite.runtime.<a href="io/micronaut/data/nitrite/runtime/NitriteOperationsHelper.html" title="interface in io.micronaut.data.nitrite.runtime">NitriteOperationsHelper</a></dt>
+<dd>
+<div class="block">Executes a write under the active transaction's write guard, if present.</div>
+</dd>
+<dt><a href="io/micronaut/data/nitrite/transaction/NitriteTransactionContext.html#executeWrite(java.util.function.Supplier)" class="member-name-link">executeWrite(Supplier)</a> - Method in class io.micronaut.data.nitrite.transaction.<a href="io/micronaut/data/nitrite/transaction/NitriteTransactionContext.html" title="class in io.micronaut.data.nitrite.transaction">NitriteTransactionContext</a></dt>
+<dd>
+<div class="block">Runs one repository write.</div>
+</dd>
 <dt><a href="io/micronaut/data/nitrite/runtime/DefaultNitriteRepositoryOperations.html#exists(io.micronaut.data.model.runtime.PreparedQuery)" class="member-name-link">exists(PreparedQuery)</a> - Method in class io.micronaut.data.nitrite.runtime.<a href="io/micronaut/data/nitrite/runtime/DefaultNitriteRepositoryOperations.html" title="class in io.micronaut.data.nitrite.runtime">DefaultNitriteRepositoryOperations</a></dt>
 <dd>
 <div class="block">Check if an entity exists by prepared query.</div>
@@ -988,6 +990,10 @@ that uses <code>$project</code> syntax, bypassing the JSON parse step.</div>
 <dd>
 <div class="block">Find a stream by prepared query.</div>
 </dd>
+<dt><a href="io/micronaut/data/nitrite/transaction/DefaultNitriteTransactionOperations.html#findTransactionContext()" class="member-name-link">findTransactionContext()</a> - Method in class io.micronaut.data.nitrite.transaction.<a href="io/micronaut/data/nitrite/transaction/DefaultNitriteTransactionOperations.html" title="class in io.micronaut.data.nitrite.transaction">DefaultNitriteTransactionOperations</a></dt>
+<dd>
+<div class="block">Finds the transaction that repository calls take part in.</div>
+</dd>
 <dt><a href="io/micronaut/data/nitrite/runtime/mapping/NitriteEntityMapper.html#fromDocument(org.dizitart.no2.collection.Document,java.lang.Class)" class="member-name-link">fromDocument(Document, Class)</a> - Method in class io.micronaut.data.nitrite.runtime.mapping.<a href="io/micronaut/data/nitrite/runtime/mapping/NitriteEntityMapper.html" title="class in io.micronaut.data.nitrite.runtime.mapping">NitriteEntityMapper</a></dt>
 <dd>
 <div class="block">Hydrate an entity from a Nitrite Document.</div>
@@ -1047,10 +1053,6 @@ as a Nitrite JSON filter, for example an update declared through <code>@Query</c
 <dt><a href="io/micronaut/data/nitrite/runtime/NitriteOperationsHelper.html#generateIdIfNecessary(T,java.lang.Class)" class="member-name-link">generateIdIfNecessary(T, Class)</a> - Method in interface io.micronaut.data.nitrite.runtime.<a href="io/micronaut/data/nitrite/runtime/NitriteOperationsHelper.html" title="interface in io.micronaut.data.nitrite.runtime">NitriteOperationsHelper</a></dt>
 <dd>
 <div class="block">Generates an ID for the entity if necessary.</div>
-</dd>
-<dt><a href="io/micronaut/data/nitrite/transaction/NitriteTransactionHolder.html#get()" class="member-name-link">get()</a> - Method in class io.micronaut.data.nitrite.transaction.<a href="io/micronaut/data/nitrite/transaction/NitriteTransactionHolder.html" title="class in io.micronaut.data.nitrite.transaction">NitriteTransactionHolder</a></dt>
-<dd>
-<div class="block">Returns the current transaction context.</div>
 </dd>
 <dt><a href="io/micronaut/data/nitrite/runtime/mapping/NitriteTypeRegistry.html#get(java.lang.Class)" class="member-name-link">get(Class)</a> - Static method in class io.micronaut.data.nitrite.runtime.mapping.<a href="io/micronaut/data/nitrite/runtime/mapping/NitriteTypeRegistry.html" title="class in io.micronaut.data.nitrite.runtime.mapping">NitriteTypeRegistry</a></dt>
 <dd>
@@ -1577,13 +1579,13 @@ of entities passed in when an entity was vetoed, had no identity, or was already
 <dd>
 <div class="block">Nitrite transaction infrastructure.</div>
 </dd>
-<dt><a href="io/micronaut/data/nitrite/transaction/NitriteTransactionHolder.html#isActive()" class="member-name-link">isActive()</a> - Method in class io.micronaut.data.nitrite.transaction.<a href="io/micronaut/data/nitrite/transaction/NitriteTransactionHolder.html" title="class in io.micronaut.data.nitrite.transaction">NitriteTransactionHolder</a></dt>
-<dd>
-<div class="block">Returns whether a transaction is active on the current thread.</div>
-</dd>
 <dt><a href="io/micronaut/data/nitrite/runtime/read/CollectionAggregator.html#isAggregationMethod(java.lang.String)" class="member-name-link">isAggregationMethod(String)</a> - Method in class io.micronaut.data.nitrite.runtime.read.<a href="io/micronaut/data/nitrite/runtime/read/CollectionAggregator.html" title="class in io.micronaut.data.nitrite.runtime.read">CollectionAggregator</a></dt>
 <dd>
 <div class="block">Check if a method name is an aggregation method.</div>
+</dd>
+<dt><a href="io/micronaut/data/nitrite/transaction/NitriteTransactionContext.html#isCompleted()" class="member-name-link">isCompleted()</a> - Method in class io.micronaut.data.nitrite.transaction.<a href="io/micronaut/data/nitrite/transaction/NitriteTransactionContext.html" title="class in io.micronaut.data.nitrite.transaction">NitriteTransactionContext</a></dt>
+<dd>
+<div class="block">Returns whether the transaction was committed or rolled back.</div>
 </dd>
 <dt><a href="io/micronaut/data/nitrite/runtime/query/GeneratedQueryParser.html#isCountProjection(java.lang.String)" class="member-name-link">isCountProjection(String)</a> - Static method in class io.micronaut.data.nitrite.runtime.query.<a href="io/micronaut/data/nitrite/runtime/query/GeneratedQueryParser.html" title="class in io.micronaut.data.nitrite.runtime.query">GeneratedQueryParser</a></dt>
 <dd>
@@ -1906,7 +1908,7 @@ containing <code>%</code>, <code>_</code>, or <code>*</code> characters.</div>
 <dd>
 <div class="block">The beans of one named Nitrite datasource that its repository operations are built from.</div>
 </dd>
-<dt><a href="io/micronaut/data/nitrite/runtime/NitriteDatasource.html#%3Cinit%3E(org.dizitart.no2.Nitrite,io.micronaut.data.nitrite.conf.NitriteConfiguration,io.micronaut.data.nitrite.transaction.NitriteTransactionHolder)" class="member-name-link">NitriteDatasource(Nitrite, NitriteConfiguration, NitriteTransactionHolder)</a> - Constructor for record class io.micronaut.data.nitrite.runtime.<a href="io/micronaut/data/nitrite/runtime/NitriteDatasource.html" title="class in io.micronaut.data.nitrite.runtime">NitriteDatasource</a></dt>
+<dt><a href="io/micronaut/data/nitrite/runtime/NitriteDatasource.html#%3Cinit%3E(org.dizitart.no2.Nitrite,io.micronaut.data.nitrite.conf.NitriteConfiguration,io.micronaut.data.nitrite.transaction.DefaultNitriteTransactionOperations)" class="member-name-link">NitriteDatasource(Nitrite, NitriteConfiguration, DefaultNitriteTransactionOperations)</a> - Constructor for record class io.micronaut.data.nitrite.runtime.<a href="io/micronaut/data/nitrite/runtime/NitriteDatasource.html" title="class in io.micronaut.data.nitrite.runtime">NitriteDatasource</a></dt>
 <dd>
 <div class="block">Creates an instance of a <code>NitriteDatasource</code> record class.</div>
 </dd>
@@ -2260,14 +2262,6 @@ maps built directly from a runtime Criteria query, with no JSON serialize/repars
 <dt><a href="io/micronaut/data/nitrite/transaction/NitriteTransactionContext.html#%3Cinit%3E(org.dizitart.no2.transaction.Transaction,boolean)" class="member-name-link">NitriteTransactionContext(Transaction, boolean)</a> - Constructor for class io.micronaut.data.nitrite.transaction.<a href="io/micronaut/data/nitrite/transaction/NitriteTransactionContext.html" title="class in io.micronaut.data.nitrite.transaction">NitriteTransactionContext</a></dt>
 <dd>
 <div class="block">Create a transaction context with its write policy.</div>
-</dd>
-<dt><a href="io/micronaut/data/nitrite/transaction/NitriteTransactionHolder.html" class="type-name-link" title="class in io.micronaut.data.nitrite.transaction">NitriteTransactionHolder</a> - Class in <a href="io/micronaut/data/nitrite/transaction/package-summary.html">io.micronaut.data.nitrite.transaction</a></dt>
-<dd>
-<div class="block">Holder for the current Nitrite transaction context.</div>
-</dd>
-<dt><a href="io/micronaut/data/nitrite/transaction/NitriteTransactionHolder.html#%3Cinit%3E()" class="member-name-link">NitriteTransactionHolder()</a> - Constructor for class io.micronaut.data.nitrite.transaction.<a href="io/micronaut/data/nitrite/transaction/NitriteTransactionHolder.html" title="class in io.micronaut.data.nitrite.transaction">NitriteTransactionHolder</a></dt>
-<dd>
-<div class="block">Default constructor.</div>
 </dd>
 <dt><a href="io/micronaut/data/nitrite/transaction/NitriteTransactionOperations.html" class="type-name-link" title="interface in io.micronaut.data.nitrite.transaction">NitriteTransactionOperations</a> - Interface in <a href="io/micronaut/data/nitrite/transaction/package-summary.html">io.micronaut.data.nitrite.transaction</a></dt>
 <dd>
@@ -2648,6 +2642,12 @@ function.</div>
 </dd>
 <dt><a href="io/micronaut/data/nitrite/model/query/builder/RuntimeExpressionHandler.html#resolveCollectionValue(io.micronaut.data.nitrite.model.query.builder.NitriteQueryState,io.micronaut.data.model.PersistentPropertyPath,jakarta.persistence.criteria.Expression)" class="member-name-link">resolveCollectionValue(NitriteQueryState, PersistentPropertyPath, Expression)</a> - Method in class io.micronaut.data.nitrite.model.query.builder.<a href="io/micronaut/data/nitrite/model/query/builder/RuntimeExpressionHandler.html" title="class in io.micronaut.data.nitrite.model.query.builder">RuntimeExpressionHandler</a></dt>
 <dd>&nbsp;</dd>
+<dt><a href="io/micronaut/data/nitrite/runtime/DefaultNitriteRepositoryOperations.html#resolveDeleteFilter(org.dizitart.no2.collection.NitriteCollection,org.dizitart.no2.filters.Filter)" class="member-name-link">resolveDeleteFilter(NitriteCollection, Filter)</a> - Method in class io.micronaut.data.nitrite.runtime.<a href="io/micronaut/data/nitrite/runtime/DefaultNitriteRepositoryOperations.html" title="class in io.micronaut.data.nitrite.runtime">DefaultNitriteRepositoryOperations</a></dt>
+<dd>&nbsp;</dd>
+<dt><a href="io/micronaut/data/nitrite/runtime/NitriteOperationsHelper.html#resolveDeleteFilter(org.dizitart.no2.collection.NitriteCollection,org.dizitart.no2.filters.Filter)" class="member-name-link">resolveDeleteFilter(NitriteCollection, Filter)</a> - Method in interface io.micronaut.data.nitrite.runtime.<a href="io/micronaut/data/nitrite/runtime/NitriteOperationsHelper.html" title="interface in io.micronaut.data.nitrite.runtime">NitriteOperationsHelper</a></dt>
+<dd>
+<div class="block">Limits a transactional delete-all to documents found at execution time.</div>
+</dd>
 <dt><a href="io/micronaut/data/nitrite/runtime/query/NitriteQueryBinder.html#resolveParameterValue(java.lang.Object,java.lang.Object%5B%5D,java.util.Map,java.util.function.UnaryOperator)" class="member-name-link">resolveParameterValue(Object, Object[], Map, UnaryOperator)</a> - Static method in class io.micronaut.data.nitrite.runtime.query.<a href="io/micronaut/data/nitrite/runtime/query/NitriteQueryBinder.html" title="class in io.micronaut.data.nitrite.runtime.query">NitriteQueryBinder</a></dt>
 <dd>
 <div class="block">Resolves a raw filter or update value: replaces <code>"$mn_qp:N"</code> placeholders and
@@ -3153,9 +3153,9 @@ pagination, which pages on stored fields.</div>
 <dd>
 <div class="block">Creates an instance of a <code>ToUpper</code> record class.</div>
 </dd>
-<dt><a href="io/micronaut/data/nitrite/runtime/NitriteDatasource.html#transactionHolder()" class="member-name-link">transactionHolder()</a> - Method in record class io.micronaut.data.nitrite.runtime.<a href="io/micronaut/data/nitrite/runtime/NitriteDatasource.html" title="class in io.micronaut.data.nitrite.runtime">NitriteDatasource</a></dt>
+<dt><a href="io/micronaut/data/nitrite/runtime/NitriteDatasource.html#transactionOperations()" class="member-name-link">transactionOperations()</a> - Method in record class io.micronaut.data.nitrite.runtime.<a href="io/micronaut/data/nitrite/runtime/NitriteDatasource.html" title="class in io.micronaut.data.nitrite.runtime">NitriteDatasource</a></dt>
 <dd>
-<div class="block">Returns the value of the <a href="./io/micronaut/data/nitrite/runtime/NitriteDatasource.html#param-transactionHolder"><code>transactionHolder</code></a> record component.</div>
+<div class="block">Returns the value of the <a href="./io/micronaut/data/nitrite/runtime/NitriteDatasource.html#param-transactionOperations"><code>transactionOperations</code></a> record component.</div>
 </dd>
 <dt><a href="io/micronaut/data/nitrite/runtime/mapping/NitriteTypeRegistry.TypeEntry.html#%3Cinit%3E(io.micronaut.data.nitrite.runtime.mapping.PropertyStrategy,java.util.function.Function,java.util.function.Function,java.util.function.Function)" class="member-name-link">TypeEntry(PropertyStrategy, Function, Function, Function)</a> - Constructor for record class io.micronaut.data.nitrite.runtime.mapping.<a href="io/micronaut/data/nitrite/runtime/mapping/NitriteTypeRegistry.TypeEntry.html" title="class in io.micronaut.data.nitrite.runtime.mapping">NitriteTypeRegistry.TypeEntry</a></dt>
 <dd>

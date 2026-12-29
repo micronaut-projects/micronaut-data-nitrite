@@ -57,7 +57,7 @@ loadScripts(document, 'script');</script>
 <li><a href="#method-summary" tabindex="0">Method Summary</a></li>
 <li><a href="#constructor-detail" tabindex="0">Constructor Details</a>
 <ol class="toc-list">
-<li><a href="#%3Cinit%3E(org.dizitart.no2.Nitrite,io.micronaut.data.nitrite.conf.NitriteConfiguration,io.micronaut.data.nitrite.transaction.NitriteTransactionHolder)" tabindex="0">NitriteDatasource(Nitrite, NitriteConfiguration, NitriteTransactionHolder)</a></li>
+<li><a href="#%3Cinit%3E(org.dizitart.no2.Nitrite,io.micronaut.data.nitrite.conf.NitriteConfiguration,io.micronaut.data.nitrite.transaction.DefaultNitriteTransactionOperations)" tabindex="0">NitriteDatasource(Nitrite, NitriteConfiguration, DefaultNitriteTransactionOperations)</a></li>
 </ol>
 </li>
 <li><a href="#method-detail" tabindex="0">Method Details</a>
@@ -67,7 +67,7 @@ loadScripts(document, 'script');</script>
 <li><a href="#equals(java.lang.Object)" tabindex="0">equals(Object)</a></li>
 <li><a href="#database()" tabindex="0">database()</a></li>
 <li><a href="#configuration()" tabindex="0">configuration()</a></li>
-<li><a href="#transactionHolder()" tabindex="0">transactionHolder()</a></li>
+<li><a href="#transactionOperations()" tabindex="0">transactionOperations()</a></li>
 </ol>
 </li>
 </ol>
@@ -87,12 +87,12 @@ loadScripts(document, 'script');</script>
 <dt>Record Components:</dt>
 <dd><code><span id="param-database">database</span></code> - the Nitrite database</dd>
 <dd><code><span id="param-configuration">configuration</span></code> - the datasource configuration</dd>
-<dd><code><span id="param-transactionHolder">transactionHolder</span></code> - the datasource's transaction context holder</dd>
+<dd><code><span id="param-transactionOperations">transactionOperations</span></code> - the datasource's transaction operations</dd>
 </dl>
 <hr>
 <div class="horizontal-scroll">
 <div class="type-signature"><span class="annotations">@Internal
-</span><span class="modifiers">public record </span><span class="element-name type-name-label">NitriteDatasource</span>(org.dizitart.no2.Nitrite&nbsp;database, <a href="../conf/NitriteConfiguration.html" title="class in io.micronaut.data.nitrite.conf">NitriteConfiguration</a>&nbsp;configuration, <a href="../transaction/NitriteTransactionHolder.html" title="class in io.micronaut.data.nitrite.transaction">NitriteTransactionHolder</a>&nbsp;transactionHolder)
+</span><span class="modifiers">public record </span><span class="element-name type-name-label">NitriteDatasource</span>(org.dizitart.no2.Nitrite&nbsp;database, <a href="../conf/NitriteConfiguration.html" title="class in io.micronaut.data.nitrite.conf">NitriteConfiguration</a>&nbsp;configuration, <a href="../transaction/DefaultNitriteTransactionOperations.html" title="class in io.micronaut.data.nitrite.transaction">DefaultNitriteTransactionOperations</a>&nbsp;transactionOperations)
 <span class="extends-implements">extends <a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/lang/Record.html" title="class or interface in java.lang" class="external-link">Record</a></span></div>
 <div class="block">The beans of one named Nitrite datasource that its repository operations are built from.</div>
 <dl class="notes">
@@ -111,9 +111,9 @@ loadScripts(document, 'script');</script>
 <div class="summary-table two-column-summary">
 <div class="table-header col-first">Constructor</div>
 <div class="table-header col-last">Description</div>
-<div class="col-constructor-name even-row-color"><code><a href="#%3Cinit%3E(org.dizitart.no2.Nitrite,io.micronaut.data.nitrite.conf.NitriteConfiguration,io.micronaut.data.nitrite.transaction.NitriteTransactionHolder)" class="member-name-link">NitriteDatasource</a><wbr>(org.dizitart.no2.Nitrite&nbsp;database,
+<div class="col-constructor-name even-row-color"><code><a href="#%3Cinit%3E(org.dizitart.no2.Nitrite,io.micronaut.data.nitrite.conf.NitriteConfiguration,io.micronaut.data.nitrite.transaction.DefaultNitriteTransactionOperations)" class="member-name-link">NitriteDatasource</a><wbr>(org.dizitart.no2.Nitrite&nbsp;database,
  <a href="../conf/NitriteConfiguration.html" title="class in io.micronaut.data.nitrite.conf">NitriteConfiguration</a>&nbsp;configuration,
- <a href="../transaction/NitriteTransactionHolder.html" title="class in io.micronaut.data.nitrite.transaction">NitriteTransactionHolder</a>&nbsp;transactionHolder)</code></div>
+ <a href="../transaction/DefaultNitriteTransactionOperations.html" title="class in io.micronaut.data.nitrite.transaction">DefaultNitriteTransactionOperations</a>&nbsp;transactionOperations)</code></div>
 <div class="col-last even-row-color">
 <div class="block">Creates an instance of a <code>NitriteDatasource</code> record class.</div>
 </div>
@@ -156,10 +156,10 @@ loadScripts(document, 'script');</script>
 <div class="col-last even-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab4">
 <div class="block">Returns a string representation of this record class.</div>
 </div>
-<div class="col-first odd-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab4"><code><a href="../transaction/NitriteTransactionHolder.html" title="class in io.micronaut.data.nitrite.transaction">NitriteTransactionHolder</a></code></div>
-<div class="col-second odd-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab4"><code><a href="#transactionHolder()" class="member-name-link">transactionHolder</a>()</code></div>
+<div class="col-first odd-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab4"><code><a href="../transaction/DefaultNitriteTransactionOperations.html" title="class in io.micronaut.data.nitrite.transaction">DefaultNitriteTransactionOperations</a></code></div>
+<div class="col-second odd-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab4"><code><a href="#transactionOperations()" class="member-name-link">transactionOperations</a>()</code></div>
 <div class="col-last odd-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab4">
-<div class="block">Returns the value of the <a href="#param-transactionHolder"><code>transactionHolder</code></a> record component.</div>
+<div class="block">Returns the value of the <a href="#param-transactionOperations"><code>transactionOperations</code></a> record component.</div>
 </div>
 </div>
 </div>
@@ -179,18 +179,18 @@ loadScripts(document, 'script');</script>
 <h2>Constructor Details</h2>
 <ul class="member-list">
 <li>
-<section class="detail" id="&lt;init&gt;(org.dizitart.no2.Nitrite,io.micronaut.data.nitrite.conf.NitriteConfiguration,io.micronaut.data.nitrite.transaction.NitriteTransactionHolder)">
+<section class="detail" id="&lt;init&gt;(org.dizitart.no2.Nitrite,io.micronaut.data.nitrite.conf.NitriteConfiguration,io.micronaut.data.nitrite.transaction.DefaultNitriteTransactionOperations)">
 <h3>NitriteDatasource</h3>
 <div class="horizontal-scroll">
 <div class="member-signature"><span class="modifiers">public</span>&nbsp;<span class="element-name">NitriteDatasource</span><wbr><span class="parameters">(org.dizitart.no2.Nitrite&nbsp;database,
  <a href="../conf/NitriteConfiguration.html" title="class in io.micronaut.data.nitrite.conf">NitriteConfiguration</a>&nbsp;configuration,
- <a href="../transaction/NitriteTransactionHolder.html" title="class in io.micronaut.data.nitrite.transaction">NitriteTransactionHolder</a>&nbsp;transactionHolder)</span></div>
+ <a href="../transaction/DefaultNitriteTransactionOperations.html" title="class in io.micronaut.data.nitrite.transaction">DefaultNitriteTransactionOperations</a>&nbsp;transactionOperations)</span></div>
 <div class="block">Creates an instance of a <code>NitriteDatasource</code> record class.</div>
 <dl class="notes">
 <dt>Parameters:</dt>
 <dd><code>database</code> - the value for the <a href="#param-database"><code>database</code></a> record component</dd>
 <dd><code>configuration</code> - the value for the <a href="#param-configuration"><code>configuration</code></a> record component</dd>
-<dd><code>transactionHolder</code> - the value for the <a href="#param-transactionHolder"><code>transactionHolder</code></a> record component</dd>
+<dd><code>transactionOperations</code> - the value for the <a href="#param-transactionOperations"><code>transactionOperations</code></a> record component</dd>
 </dl>
 </div>
 </section>
@@ -277,14 +277,14 @@ loadScripts(document, 'script');</script>
 </section>
 </li>
 <li>
-<section class="detail" id="transactionHolder()">
-<h3>transactionHolder</h3>
+<section class="detail" id="transactionOperations()">
+<h3>transactionOperations</h3>
 <div class="horizontal-scroll">
-<div class="member-signature"><span class="modifiers">public</span>&nbsp;<span class="return-type"><a href="../transaction/NitriteTransactionHolder.html" title="class in io.micronaut.data.nitrite.transaction">NitriteTransactionHolder</a></span>&nbsp;<span class="element-name">transactionHolder</span>()</div>
-<div class="block">Returns the value of the <a href="#param-transactionHolder"><code>transactionHolder</code></a> record component.</div>
+<div class="member-signature"><span class="modifiers">public</span>&nbsp;<span class="return-type"><a href="../transaction/DefaultNitriteTransactionOperations.html" title="class in io.micronaut.data.nitrite.transaction">DefaultNitriteTransactionOperations</a></span>&nbsp;<span class="element-name">transactionOperations</span>()</div>
+<div class="block">Returns the value of the <a href="#param-transactionOperations"><code>transactionOperations</code></a> record component.</div>
 <dl class="notes">
 <dt>Returns:</dt>
-<dd>the value of the <a href="#param-transactionHolder"><code>transactionHolder</code></a> record component</dd>
+<dd>the value of the <a href="#param-transactionOperations"><code>transactionOperations</code></a> record component</dd>
 </dl>
 </div>
 </section>

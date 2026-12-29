@@ -5501,6 +5501,76 @@ void saveAndRollback(String title) {
 </div>
 </div>
 <div class="sect2">
+<h3 id="_other_threads">Other threads</h3>
+<div class="paragraph">
+<p>A repository call on another thread takes part in the transaction if that thread carries the propagated context of the transaction. <code>PropagatedContext.wrapCurrent</code> passes the context on to a task:</p>
+</div>
+<div class="listingblock multi-language-sample">
+<div class="content">
+<pre class="highlightjs highlight"><code class="language-java hljs" data-lang="java">@Transactional
+public void saveOnAnotherThread(String title) {
+  Runnable task = PropagatedContext.wrapCurrent(() -&gt; { // <b class="conum">(1)</b>
+    bookRepository.save(new Book(title));
+  });
+  CompletableFuture.runAsync(task).join(); // <b class="conum">(2)</b>
+}</code></pre>
+</div>
+</div>
+<div class="listingblock multi-language-sample">
+<div class="content">
+<pre class="highlightjs highlight"><code class="language-kotlin hljs" data-lang="kotlin">@Transactional
+open fun saveOnAnotherThread(title: String) {
+  val task = PropagatedContext.wrapCurrent(Runnable { // <b class="conum">(1)</b>
+    bookRepository.save(Book(title))
+  })
+  CompletableFuture.runAsync(task).join() // <b class="conum">(2)</b>
+}</code></pre>
+</div>
+</div>
+<div class="listingblock multi-language-sample">
+<div class="content">
+<pre class="highlightjs highlight"><code class="language-groovy hljs" data-lang="groovy">@Transactional
+void saveOnAnotherThread(String title) {
+  Runnable task = PropagatedContext.wrapCurrent({ // <b class="conum">(1)</b>
+    bookRepository.save(new Book(title))
+  } as Runnable)
+  CompletableFuture.runAsync(task).join() // <b class="conum">(2)</b>
+}</code></pre>
+</div>
+</div>
+<div class="ulist">
+<ul>
+<li>
+<p><code>PropagatedContext.wrapCurrent</code> captures the context while the transaction is active</p>
+</li>
+<li>
+<p>The transaction ends when the transactional method or callback returns, so wait for the task before that</p>
+</li>
+</ul>
+</div>
+<div class="paragraph">
+<p>A call that comes later is not part of the transaction. Without the propagated context, a repository call on another thread runs outside the transaction.</p>
+</div>
+<div class="paragraph">
+<p>Run writes in the same transaction one at a time when handing work between threads. If another thread is already writing in that transaction, a repository write throws <code>DataAccessException</code> before it invokes entity callbacks or changes stored data. Reads are not guarded this way: a read that is still running when the transaction ends can fail.</p>
+</div>
+<div class="paragraph">
+<p>A <code>deleteAll()</code> in a transaction deletes the rows that the transaction sees when it is called. Rows that other callers insert before the commit are kept, unless a row has the same assigned <code>Long</code> ID as one that the transaction saw: the ID is the document key, so the delete removes the replacement too. A delete with a condition differs: Nitrite applies the condition again at commit, so it also deletes matching rows inserted in the meantime.</p>
+</div>
+<div class="admonitionblock note">
+<table>
+<tr>
+<td class="icon">
+<i class="fa icon-note" title="Note"></i>
+</td>
+<td class="content">
+A transaction that you open with <code>SynchronousTransactionManager.getTransaction</code> is not in the propagated context. Make the repository calls in <code>status.propagate(&#8230;&#8203;)</code>, as with the other Micronaut Data modules.
+</td>
+</tr>
+</table>
+</div>
+</div>
+<div class="sect2">
 <h3 id="_read_only_transactions">Read-only transactions</h3>
 <div class="paragraph">
 <p>A transaction started with <code>@Transactional(readOnly = true)</code> or <code>TransactionOperations.executeRead</code> allows repository reads and rejects repository writes with <code>DataAccessException</code>. This includes entity and batch saves, updates and deletes, derived write methods, JSON and JDQL updates, and criteria updates and deletes. Rejected writes fail before entity lifecycle callbacks, cascades or stored data changes.</p>
