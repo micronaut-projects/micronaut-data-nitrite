@@ -25,6 +25,7 @@ import io.micronaut.core.type.Argument;
 import io.micronaut.data.annotation.Projection;
 import io.micronaut.data.annotation.Id;
 import io.micronaut.data.annotation.Version;
+import io.micronaut.data.exceptions.DataAccessException;
 import io.micronaut.data.exceptions.NonUniqueResultException;
 import io.micronaut.data.exceptions.OptimisticLockException;
 import io.micronaut.data.model.Limit;
@@ -58,6 +59,12 @@ import org.dizitart.no2.collection.UpdateOptions;
 import org.dizitart.no2.common.RecordStream;
 import org.dizitart.no2.filters.Filter;
 
+import java.time.Instant;
+import java.time.LocalDate;
+import java.time.LocalTime;
+import java.time.temporal.ChronoField;
+import java.time.temporal.ChronoUnit;
+import java.time.temporal.Temporal;
 import java.util.ArrayList;
 import java.util.Arrays;
 import java.util.Collections;
@@ -639,8 +646,32 @@ public final class NitriteQueryExecutor {
             QueryParameterBinding previous = binding.getPreviousPopulatedValueParameter();
             Object previousValue = previous == null ? null
                 : valueConverter.convertWithTemporalHandling(nq.getParameterArray()[previous.getParameterIndex()], property.getType());
-            jsonParams[i] = toFilterValue(helper.autoPopulate(property, previousValue));
+            Object populated = helper.autoPopulate(property, previousValue);
+            jsonParams[i] = previousValue instanceof Temporal previousVersion
+                && populated instanceof Temporal nextVersion && entity.hasVersion() && property.equals(entity.getVersion())
+                ? storeTemporalVersion(previousVersion, nextVersion)
+                : toFilterValue(populated);
         }
+    }
+
+    private @Nullable Object storeTemporalVersion(Temporal previous, Temporal next) {
+        Object storedNext = toFilterValue(next);
+        Object storedPrevious = toFilterValue(previous);
+        boolean advance;
+        if (storedPrevious instanceof Number previousNumber && storedNext instanceof Number nextNumber) {
+            advance = nextNumber.longValue() <= previousNumber.longValue();
+        } else if (previous.isSupported(ChronoField.INSTANT_SECONDS) && next.isSupported(ChronoField.INSTANT_SECONDS)) {
+            advance = !Instant.from(next).isAfter(Instant.from(previous));
+        } else {
+            advance = Objects.equals(storedPrevious, storedNext);
+        }
+        if (!advance) {
+            return storedNext;
+        }
+        if (LocalTime.MAX.equals(previous)) {
+            throw new DataAccessException("Cannot advance a LocalTime version beyond the end of the day");
+        }
+        return toFilterValue(previous.plus(1, previous instanceof LocalDate ? ChronoUnit.DAYS : ChronoUnit.NANOS));
     }
 
     private long updateEachDocument(NitriteCollection collection, Filter filter, Map<String, Object> updateOperations,
