@@ -26,6 +26,7 @@ import org.dizitart.no2.filters.Filter;
 
 import java.util.List;
 import java.util.Map;
+import java.util.function.Supplier;
 
 /**
  * Interface for callbacks to DefaultNitriteRepositoryOperations.
@@ -41,6 +42,24 @@ public interface NitriteOperationsHelper {
      * @since 5.2.0
      */
     void checkWritable();
+
+    /**
+     * Executes a write under the active transaction's write guard, if present.
+     *
+     * @param write the operation to execute
+     * @param <T> the result type
+     * @return the write result
+     */
+    <T> T executeWrite(Supplier<T> write);
+
+    /**
+     * Limits a transactional delete-all to documents found at execution time.
+     *
+     * @param collection the target collection
+     * @param filter the requested deletion filter
+     * @return the filter to pass to Nitrite
+     */
+    Filter resolveDeleteFilter(NitriteCollection collection, Filter filter);
 
     /**
      * Gets the Nitrite collection for the specified type.

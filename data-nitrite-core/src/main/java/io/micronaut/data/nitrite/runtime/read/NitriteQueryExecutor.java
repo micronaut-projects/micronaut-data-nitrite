@@ -200,11 +200,11 @@ public final class NitriteQueryExecutor {
      * @return the first matching result, or null if none found
      */
     public <T, R> @Nullable R findOne(@NonNull PreparedQuery<T, R> q, NitritePreparedQuery<T, R> nq) {
-        NitriteCollection coll = collectionFactory.apply(nq.getRootEntity());
         if (nq.getUpdateMap() != null) {
             return updateResult(q, nq);
         }
 
+        NitriteCollection coll = collectionFactory.apply(nq.getRootEntity());
         Filter filter = nq.getNitriteFilter();
 
         if (isCountQuery(q, nq)) {
@@ -534,7 +534,10 @@ public final class NitriteQueryExecutor {
      * @return optional containing the number of updated entities
      */
     public Optional<Number> executeUpdate(@NonNull PreparedQuery<?, ?> q, NitritePreparedQuery<?, ?> nq) {
-        helper.checkWritable();
+        return helper.executeWrite(() -> doExecuteUpdate(q, nq));
+    }
+
+    private Optional<Number> doExecuteUpdate(PreparedQuery<?, ?> q, NitritePreparedQuery<?, ?> nq) {
         Object[] jsonParams = buildJsonParameterValues(nq);
         Map<String, Object> namedParameters = buildNamedParameterValues(nq);
 
@@ -783,10 +786,12 @@ public final class NitriteQueryExecutor {
      */
     public Optional<Number> executeDelete(@NonNull PreparedQuery<?, Number> q, NitritePreparedQuery<?, Number> nq) {
         helper.checkWritable();
-        helper.logDelete(collectionFactory.apply(nq.getRootEntity()).getName(), nq.getNitriteFilter());
-        long count = collectionFactory.apply(nq.getRootEntity()).remove(nq.getNitriteFilter(), false).getAffectedCount();
+        NitriteCollection collection = collectionFactory.apply(nq.getRootEntity());
+        Filter filter = nq.getNitriteFilter();
+        helper.logDelete(collection.getName(), filter);
+        long count = collection.remove(helper.resolveDeleteFilter(collection, filter), false).getAffectedCount();
         RuntimePersistentEntity<?> entity = entityFactory.apply(nq.getRootEntity());
-        if (count == 0 && !Filter.ALL.equals(nq.getNitriteFilter()) && isOptimisticLocking(q, entity)) {
+        if (count == 0 && !Filter.ALL.equals(filter) && isOptimisticLocking(q, entity)) {
             throw new OptimisticLockException("Execute update returned unexpected row count. Expected: 1 got: 0");
         }
         return Optional.of(count);
