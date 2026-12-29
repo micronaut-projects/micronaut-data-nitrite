@@ -33,6 +33,15 @@ class TransactionServiceTest {
     }
 
     @Test
+    void testSaveOnAnotherThread() {
+        transactionService.saveOnAnotherThread("Book from another thread");
+
+        var books = bookRepository.findAll();
+        assertEquals(1, books.size());
+        assertEquals("Book from another thread", books.get(0).getTitle());
+    }
+
+    @Test
     void testNonTransactionalOperation() {
         // Save without transaction
         transactionService.logWithoutTransaction("Non-transactional Book");

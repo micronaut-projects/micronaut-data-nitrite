@@ -744,7 +744,7 @@ public final class NitriteCriteriaExecutor {
         Filter filter = buildFilterFromQueryResult(queryResult, type);
         NitriteCollection collection = collectionFactory.apply(type);
         helper.logDelete(collection.getName(), filter);
-        long count = collection.remove(filter).getAffectedCount();
+        long count = collection.remove(helper.resolveDeleteFilter(collection, filter)).getAffectedCount();
         return Optional.of(count);
     }
 
