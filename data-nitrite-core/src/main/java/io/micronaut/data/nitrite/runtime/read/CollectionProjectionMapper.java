@@ -24,10 +24,15 @@ import jakarta.persistence.Tuple;
 import org.dizitart.no2.collection.Document;
 import org.dizitart.no2.common.RecordStream;
 
+import java.lang.reflect.Array;
 import java.util.ArrayList;
+import java.util.HashSet;
 import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
+import java.util.Set;
+import java.util.stream.Stream;
+import java.util.stream.StreamSupport;
 
 /**
  * Centralized projection mapping for Nitrite operations.
@@ -149,6 +154,63 @@ public final class CollectionProjectionMapper {
             // Multi-field native projection - return Document (rare case, for backwards compatibility)
             return (R) doc;
         }
+    }
+
+    /**
+     * Keeps the first document of each combination of projected values, lazily, so that a caller
+     * applying a row window reads no further than it needs.
+     *
+     * <p>A single projected value that is null is left out, as it is when results are mapped;
+     * otherwise a page would hold fewer rows than were counted for it.
+     *
+     * @param documents the documents, already in their final order
+     * @param fields the projected field names
+     * @param entity the entity metadata
+     * @param resultType the result type the documents are mapped to
+     * @param isDto whether this is a DTO projection
+     * @return the documents to map
+     * @since 5.2.0
+     */
+    public Stream<Document> distinct(Iterable<Document> documents, List<String> fields, @Nullable RuntimePersistentEntity<?> entity,
+                                     Class<?> resultType, boolean isDto) {
+        boolean singleValue = fields.size() == 1 && !isDto && !Tuple.class.equals(resultType);
+        Set<List<Object>> seen = new HashSet<>();
+        return StreamSupport.stream(documents.spliterator(), false).filter(document -> {
+            List<Object> key = new ArrayList<>(fields.size());
+            for (String field : fields) {
+                key.add(comparable(getProjectedValue(document, field, entity)));
+            }
+            return !(singleValue && key.getFirst() == null) && seen.add(key);
+        });
+    }
+
+    /**
+     * Applies a row window to distinct documents.
+     *
+     * @param documents the distinct documents
+     * @param offset the number of rows to skip
+     * @param limit the greatest number of rows to return, or a negative number for no limit
+     * @return the documents in the window
+     * @since 5.2.0
+     */
+    public static List<Document> window(Stream<Document> documents, long offset, long limit) {
+        Stream<Document> window = documents.skip(Math.max(offset, 0));
+        return (limit >= 0 ? window.limit(limit) : window).toList();
+    }
+
+    /**
+     * Arrays have identity equality, so they are compared as lists.
+     */
+    private static @Nullable Object comparable(@Nullable Object value) {
+        if (value == null || !value.getClass().isArray()) {
+            return value;
+        }
+        int length = Array.getLength(value);
+        List<Object> elements = new ArrayList<>(length);
+        for (int i = 0; i < length; i++) {
+            elements.add(comparable(Array.get(value, i)));
+        }
+        return elements;
     }
 
     private NitriteTuple mapTuple(Document doc, List<String> fields, List<String> selectionAliases,

@@ -51,7 +51,7 @@ Nitrite supports single-field projections and aggregate functions, including pro
 
 snippet::example.BookRepository[project-base="doc-examples/nitrite-example", source="main", tags="projections"]
 
-For example, methods such as `findDistinctTitle()`, `countByAuthorId(...)`, and `countByTitle(...)` are resolved by the Nitrite runtime without requiring a native Nitrite aggregation pipeline. Native single-field projections, including `@Query` methods that use `"$project"`, return scalar result lists such as `List<String>`.
+For example, methods such as `findDistinctTitle()`, `countByAuthorId(...)`, and `countByTitle(...)` are resolved by the Nitrite runtime without requiring a native Nitrite aggregation pipeline. `findDistinctTitle()` returns each title once, even when several documents have the same title. Native single-field projections, including `@Query` methods that use `"$project"`, return scalar result lists such as `List<String>`.
 
 snippet::example.ExampleEventRepository[project-base="doc-examples/nitrite-example", source="main", tags="json-project"]
 

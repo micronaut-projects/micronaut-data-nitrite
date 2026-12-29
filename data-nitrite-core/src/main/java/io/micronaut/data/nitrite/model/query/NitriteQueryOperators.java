@@ -119,6 +119,8 @@ public final class NitriteQueryOperators {
     public static final String SORT_NULLS = "$nulls";
     /** Projection pipeline stage. */
     public static final String PROJECT = "$project";
+    /** Marks a projection whose results are returned once per combination of projected values. */
+    public static final String DISTINCT = "$distinct";
     /** Limit pipeline stage. */
     public static final String LIMIT = "$limit";
     /** Skip pipeline stage. */
