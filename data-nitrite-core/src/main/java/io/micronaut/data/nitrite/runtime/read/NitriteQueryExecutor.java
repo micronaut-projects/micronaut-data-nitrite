@@ -786,10 +786,12 @@ public final class NitriteQueryExecutor {
      */
     public Optional<Number> executeDelete(@NonNull PreparedQuery<?, Number> q, NitritePreparedQuery<?, Number> nq) {
         helper.checkWritable();
-        helper.logDelete(collectionFactory.apply(nq.getRootEntity()).getName(), nq.getNitriteFilter());
-        long count = collectionFactory.apply(nq.getRootEntity()).remove(nq.getNitriteFilter(), false).getAffectedCount();
+        NitriteCollection collection = collectionFactory.apply(nq.getRootEntity());
+        Filter filter = nq.getNitriteFilter();
+        helper.logDelete(collection.getName(), filter);
+        long count = collection.remove(helper.resolveDeleteFilter(collection, filter), false).getAffectedCount();
         RuntimePersistentEntity<?> entity = entityFactory.apply(nq.getRootEntity());
-        if (count == 0 && !Filter.ALL.equals(nq.getNitriteFilter()) && isOptimisticLocking(q, entity)) {
+        if (count == 0 && !Filter.ALL.equals(filter) && isOptimisticLocking(q, entity)) {
             throw new OptimisticLockException("Execute update returned unexpected row count. Expected: 1 got: 0");
         }
         return Optional.of(count);

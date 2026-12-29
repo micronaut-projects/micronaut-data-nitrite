@@ -79,8 +79,12 @@ public class NitriteTransactionContext {
   }
 
   /**
-   * Runs one repository write. Nitrite appends to its transaction journal after releasing its
-   * collection lock, so the entire write must stay within this guard. Same-thread cascades can reenter.
+   * Runs one repository write. Nitrite appends to its transaction journal, a plain linked list,
+   * after releasing its collection lock, so the entire write must stay within this guard.
+   * Same-thread cascades can reenter.
+   *
+   * <p>Commit and rollback wait for the same guard. Nitrite drains the journal under a different
+   * lock, so a write that overlaps commit could append after the drain and be lost silently.
    *
    * @param write the repository write
    * @param <T> the result type
@@ -104,19 +108,17 @@ public class NitriteTransactionContext {
   }
 
   final void commit() {
-      writeLock.lock();
-      try {
-          transaction.commit();
-          completed = true;
-      } finally {
-          writeLock.unlock();
-      }
+      end(transaction::commit);
   }
 
   final void rollback() {
+      end(transaction::rollback);
+  }
+
+  private void end(Runnable ending) {
       writeLock.lock();
       try {
-          transaction.rollback();
+          ending.run();
       } finally {
           completed = true;
           writeLock.unlock();

@@ -53,6 +53,15 @@ public interface NitriteOperationsHelper {
     <T> T executeWrite(Supplier<T> write);
 
     /**
+     * Limits a transactional delete-all to documents found at execution time.
+     *
+     * @param collection the target collection
+     * @param filter the requested deletion filter
+     * @return the filter to pass to Nitrite
+     */
+    Filter resolveDeleteFilter(NitriteCollection collection, Filter filter);
+
+    /**
      * Gets the Nitrite collection for the specified type.
      *
      * @param type the entity type

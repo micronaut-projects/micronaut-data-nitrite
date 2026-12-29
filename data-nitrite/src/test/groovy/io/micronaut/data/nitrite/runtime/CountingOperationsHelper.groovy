@@ -26,6 +26,11 @@ class CountingOperationsHelper implements NitriteOperationsHelper {
         write.get()
     }
 
+    @Override
+    Filter resolveDeleteFilter(NitriteCollection collection, Filter filter) {
+        filter
+    }
+
     private final Map<Class<?>, NitriteCollection> collections = [:]
     final Map<Class<?>, Integer> lookups = [:].withDefault { 0 }
 

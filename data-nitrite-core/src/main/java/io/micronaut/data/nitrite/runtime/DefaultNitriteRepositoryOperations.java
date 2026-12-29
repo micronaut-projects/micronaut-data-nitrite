@@ -346,6 +346,11 @@ public final class DefaultNitriteRepositoryOperations extends AbstractRepository
     }
 
     @Override
+    public Filter resolveDeleteFilter(NitriteCollection collection, Filter filter) {
+        return collectionRegistry.resolveDeleteFilter(collection, filter);
+    }
+
+    @Override
     @SuppressWarnings("unchecked")
     public <T> T persistOne(NitriteOperationContext ctx, T entityValue, RuntimePersistentEntity<T> persistentEntity) {
         return collectionRegistry.executeWrite(() -> {
@@ -563,6 +568,11 @@ public final class DefaultNitriteRepositoryOperations extends AbstractRepository
             if (operation.all()) {
                 NitriteCollection collection = getCollection(operation.getRootEntity());
                 logDelete(collection.getName(), Filter.ALL);
+                Filter filter = resolveDeleteFilter(collection, Filter.ALL);
+                if (!Filter.ALL.equals(filter)) {
+                    long removed = collection.remove(filter, false).getAffectedCount();
+                    return Optional.of(removed);
+                }
                 // clear() reports nothing, so the size is read before the documents are dropped.
                 long size = collection.size();
                 collection.clear();

@@ -31,7 +31,9 @@ CompletableFuture.runAsync(task, executor).join();
 
 The transaction ends when the transactional method or callback returns, so wait for such a task before that. A call that comes later is not part of the transaction. Without the propagated context, a repository call on another thread runs outside the transaction.
 
-Run writes in the same transaction one at a time when handing work between threads. If another thread is already writing in that transaction, a repository write throws `DataAccessException` before it invokes entity callbacks or changes stored data.
+Run writes in the same transaction one at a time when handing work between threads. If another thread is already writing in that transaction, a repository write throws `DataAccessException` before it invokes entity callbacks or changes stored data. Reads are not guarded this way: a read that is still running when the transaction ends can fail.
+
+A `deleteAll()` in a transaction deletes the rows that the transaction sees when it is called. Rows that other callers insert before the commit are kept. A delete with a condition differs: Nitrite applies the condition again at commit, so it also deletes matching rows inserted in the meantime.
 
 NOTE: A transaction that you open with `SynchronousTransactionManager.getTransaction` is not in the propagated context. Make the repository calls in `status.propagate(...)`, as with the other Micronaut Data modules.
 

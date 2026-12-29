@@ -2,13 +2,20 @@ package io.micronaut.data.nitrite.transaction;
 
 import io.micronaut.context.ApplicationContext;
 import io.micronaut.context.annotation.Requires;
+import io.micronaut.aop.InvocationContext;
+import io.micronaut.core.convert.value.ConvertibleValues;
 import io.micronaut.core.propagation.PropagatedContext;
+import io.micronaut.core.type.Argument;
 import io.micronaut.data.event.EntityEventContext;
 import io.micronaut.data.event.EntityEventListener;
 import io.micronaut.data.exceptions.DataAccessException;
+import io.micronaut.data.model.runtime.DeleteBatchOperation;
+import io.micronaut.data.model.runtime.DeleteOperation;
+import io.micronaut.data.model.runtime.StoredQuery;
 import io.micronaut.data.nitrite.model.DatasourceRecord;
 import io.micronaut.data.nitrite.repository.PrimaryDatasourceRepository;
 import io.micronaut.data.nitrite.repository.SecondaryDatasourceRepository;
+import io.micronaut.data.operations.RepositoryOperations;
 import io.micronaut.inject.qualifiers.Qualifiers;
 import io.micronaut.transaction.TransactionDefinition;
 import io.micronaut.transaction.TransactionDefinition.Propagation;
@@ -22,6 +29,9 @@ import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 
+import java.util.Collections;
+import java.util.Iterator;
+import java.util.List;
 import java.util.Map;
 import java.util.concurrent.CompletionException;
 import java.util.concurrent.CompletableFuture;
@@ -29,6 +39,7 @@ import java.util.concurrent.CountDownLatch;
 import java.util.concurrent.ExecutorService;
 import java.util.concurrent.Executors;
 import java.util.concurrent.TimeUnit;
+import java.util.concurrent.TimeoutException;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertInstanceOf;
@@ -117,6 +128,27 @@ class NitriteTransactionThreadTest {
     }
 
     @Test
+    void commitWaitsForAWriteInProgress() {
+        BlockingWriteListener listener = context.getBean(BlockingWriteListener.class);
+        CompletableFuture<Void> transaction = CompletableFuture.runAsync(() -> transactions.executeWrite(status -> {
+            CompletableFuture.runAsync(PropagatedContext.wrapCurrent(() -> {
+                save("hold write");
+            }), executor);
+            await(listener.entered);
+            return null;
+        }));
+        try {
+            await(listener.entered);
+            assertThrows(TimeoutException.class, () -> transaction.get(500, TimeUnit.MILLISECONDS));
+        } finally {
+            listener.release.countDown();
+        }
+        transaction.orTimeout(10, TimeUnit.SECONDS).join();
+
+        assertEquals(1, count("hold write"));
+    }
+
+    @Test
     void rollback() {
         assertThrows(IllegalStateException.class, () -> transactions.executeWrite(status -> {
             save("here");
@@ -124,6 +156,69 @@ class NitriteTransactionThreadTest {
             throw new IllegalStateException();
         }));
 
+        assertEquals(0, repository.count());
+    }
+
+    @Test
+    void deleteAllRollsBack() {
+        save("committed");
+
+        transactions.executeWrite(status -> {
+            save("pending");
+            repository.deleteAll();
+            assertEquals(0, repository.count());
+            assertEquals(1, countOutside("committed"));
+            status.setRollbackOnly();
+            return null;
+        });
+
+        assertEquals(1, count("committed"));
+        assertEquals(0, count("pending"));
+    }
+
+    @Test
+    void deleteAllCommitsOnlyTheRowsItSaw() {
+        save("committed");
+
+        transactions.executeWrite(status -> {
+            save("pending");
+            repository.deleteAll();
+            assertEquals(0, repository.count());
+            CompletableFuture.supplyAsync(() -> save("inserted later"), executor).join();
+            return null;
+        });
+
+        assertEquals(0, count("committed"));
+        assertEquals(0, count("pending"));
+        assertEquals(1, count("inserted later"));
+    }
+
+    @Test
+    void deleteAllOnAnEmptyCollectionKeepsLaterInserts() {
+        transactions.executeWrite(status -> {
+            repository.deleteAll();
+            CompletableFuture.supplyAsync(() -> save("inserted later"), executor).join();
+            return null;
+        });
+
+        assertEquals(1, count("inserted later"));
+    }
+
+    @Test
+    void batchDeleteAllRollsBack() {
+        RepositoryOperations operations = context.getBean(RepositoryOperations.class, Qualifiers.byName("primary"));
+        save("committed");
+
+        transactions.executeWrite(status -> {
+            save("pending");
+            assertEquals(2L, operations.deleteAll(new DeleteEverything()).orElseThrow());
+            assertEquals(0, repository.count());
+            status.setRollbackOnly();
+            return null;
+        });
+        assertEquals(1, repository.count());
+
+        assertEquals(1L, operations.deleteAll(new DeleteEverything()).orElseThrow());
         assertEquals(0, repository.count());
     }
 
@@ -148,6 +243,7 @@ class NitriteTransactionThreadTest {
                 participating.setRollbackOnly();
                 return null;
             }));
+            assertEquals(1, count("there"));
             return null;
         }));
 
@@ -172,7 +268,7 @@ class NitriteTransactionThreadTest {
                 transactions.execute(new DefaultTransactionDefinition(Propagation.REQUIRES_NEW), independent -> save("independent"));
                 save("there");
             });
-            // The thread keeps nothing of the transaction
+            // The thread keeps nothing of the transaction. It runs its tasks in order, so countOutside sees this save.
             executor.submit(() -> save("unrelated"));
             assertEquals(1, countOutside("unrelated"));
             assertEquals(1, countOutside("independent"));
@@ -324,6 +420,61 @@ class NitriteTransactionThreadTest {
         } catch (InterruptedException e) {
             Thread.currentThread().interrupt();
             throw new AssertionError(e);
+        }
+    }
+
+    /**
+     * The batch form of delete-all, which generated repositories replace with a query.
+     */
+    private record DeleteEverything() implements DeleteBatchOperation<DatasourceRecord> {
+        @Override
+        public boolean all() {
+            return true;
+        }
+
+        @Override
+        public String getName() {
+            return "deleteAll";
+        }
+
+        @Override
+        public Class<DatasourceRecord> getRootEntity() {
+            return DatasourceRecord.class;
+        }
+
+        @Override
+        public Class<?> getRepositoryType() {
+            return PrimaryDatasourceRepository.class;
+        }
+
+        @Override
+        public Argument<DatasourceRecord> getResultArgument() {
+            return Argument.of(DatasourceRecord.class);
+        }
+
+        @Override
+        public StoredQuery<DatasourceRecord, ?> getStoredQuery() {
+            return null;
+        }
+
+        @Override
+        public InvocationContext<?, ?> getInvocationContext() {
+            return null;
+        }
+
+        @Override
+        public ConvertibleValues<Object> getAttributes() {
+            return ConvertibleValues.empty();
+        }
+
+        @Override
+        public List<DeleteOperation<DatasourceRecord>> split() {
+            return List.of();
+        }
+
+        @Override
+        public Iterator<DatasourceRecord> iterator() {
+            return Collections.emptyIterator();
         }
     }
 

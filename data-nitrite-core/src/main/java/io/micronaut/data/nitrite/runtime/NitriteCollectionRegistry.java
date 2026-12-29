@@ -28,16 +28,20 @@ import io.micronaut.data.nitrite.annotation.FullTextIndex;
 import io.micronaut.data.nitrite.annotation.SpatialIndex;
 import io.micronaut.data.nitrite.conf.NitriteConfiguration;
 import io.micronaut.data.nitrite.runtime.mapping.NitriteEntityMapper;
+import io.micronaut.data.nitrite.runtime.query.NitriteFilterUtils;
 import io.micronaut.data.nitrite.transaction.DefaultNitriteTransactionOperations;
 import io.micronaut.data.nitrite.transaction.NitriteTransactionContext;
 import org.dizitart.no2.Nitrite;
+import org.dizitart.no2.collection.Document;
 import org.dizitart.no2.collection.NitriteCollection;
 import org.dizitart.no2.exceptions.NitriteSecurityException;
+import org.dizitart.no2.filters.Filter;
 import org.dizitart.no2.index.IndexOptions;
 import org.dizitart.no2.index.IndexType;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 
+import java.util.ArrayList;
 import java.util.List;
 import java.util.Map;
 import java.util.Set;
@@ -45,6 +49,7 @@ import java.util.concurrent.ConcurrentHashMap;
 import java.util.function.Function;
 import java.util.function.Supplier;
 
+import static org.dizitart.no2.common.Constants.DOC_ID;
 import static org.dizitart.no2.index.IndexOptions.indexOptions;
 
 /**
@@ -143,6 +148,20 @@ final class NitriteCollectionRegistry {
     <T> T executeWrite(Supplier<T> write) {
         NitriteTransactionContext transaction = transactionOperations.findTransactionContext();
         return transaction == null ? write.get() : transaction.executeWrite(write);
+    }
+
+    Filter resolveDeleteFilter(NitriteCollection collection, Filter filter) {
+        if (!Filter.ALL.equals(filter) || transactionOperations.findTransactionContext() == null) {
+            return filter;
+        }
+
+        // Nitrite replays the filter at commit. Capture the document IDs now so that rows
+        // inserted after this delete-all are outside the journal entry's scope.
+        List<Long> ids = new ArrayList<>();
+        for (Document document : collection.find()) {
+            ids.add(document.getId().getIdValue());
+        }
+        return ids.isEmpty() ? NitriteFilterUtils.matchNone() : NitriteFilterUtils.in(DOC_ID, ids.toArray(Long[]::new));
     }
 
     private void ensureIndexes(Class<?> type, NitriteCollection collection, String name) {
