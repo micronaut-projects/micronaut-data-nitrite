@@ -32,12 +32,13 @@ jobs:
       - name: Run JVM repository matrix and dedicated tests
         if: matrix.backend == 'all'
         run: |
-          jenv exec ./gradlew -PincludeDataTck=true \
+          jenv exec ./gradlew -PincludeDataTck=true -Pmicronaut.typescript.provision=true \
             :micronaut-data-nitrite:test \
             :micronaut-jakarta-data-tck:micronaut-nitrite:test \
             :micronaut-doc-examples:micronaut-nitrite-example-groovy:check \
             :micronaut-doc-examples:micronaut-nitrite-example-java:check \
             :micronaut-doc-examples:micronaut-nitrite-example-kotlin:check \
+            :micronaut-doc-examples:micronaut-nitrite-example-typescript:check \
             :micronaut-data-nitrite-native-tests:test --no-daemon
       - name: Compile native verification executable
         run: jenv exec ./gradlew :micronaut-data-nitrite-native-tests:nativeTestCompile -PnativeBackend=${{ matrix.backend }} --no-daemon

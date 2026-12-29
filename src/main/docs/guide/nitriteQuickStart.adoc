@@ -11,6 +11,9 @@ dependency:io.micronaut.data:micronaut-data-nitrite-core[scope="annotationProces
 
 NOTE: For Kotlin, add both dependencies to the `kapt` or `ksp` configuration, and for Groovy add both in `compileOnly` scope.
 
+[.lang-typescript]
+NOTE: For TypeScript, put `micronaut-data-document-processor` and `micronaut-data-nitrite-core` on the classpath of the TypeScript compile tool instead, see https://docs.micronaut.io/latest/guide/#tsBuilding[Building an Application].
+
 `micronaut-data-nitrite-core` is needed on the annotation processor path: it carries the `NitriteQueryBuilder` that ann:data.nitrite.annotation.NitriteRepository[] names, and Micronaut Data resolves that builder at compilation time. Without it, repository methods are compiled against the default JPQL query builder instead of into Nitrite filters, and Nitrite-specific features such as projections, association lookups and `$regex` queries are lost.
 
 Then add a compile-scoped dependency on the Nitrite implementation:
@@ -91,9 +94,17 @@ snippet::example.BookRepositoryExample[project-base="doc-examples/nitrite-exampl
 
 == Saving an Instance (Create)
 
+[.lang-typescript]
+--
+NOTE: The methods that a repository inherits from `CrudRepository` return a `Promise` in TypeScript. Nitrite has no asynchronous operations, so a method that you declare on the repository returns its result directly, not a `Promise`. It runs on the thread of its caller. With a store on disk, annotate the route or listener that calls it with `@ExecuteOn(TaskExecutors.BLOCKING)`.
+--
+
 To save an instance use the `save` method of the `CrudRepository` interface:
 
 snippet::example.BookRepositoryExample[project-base="doc-examples/nitrite-example", source="main", tags="save", indent="0"]
+
+[.lang-typescript]
+In TypeScript an entity is copied as it passes between Java and TypeScript, so the generated ID is in the entity that `save` returns.
 
 The `save` method inserts or updates according to what the collection holds:
 

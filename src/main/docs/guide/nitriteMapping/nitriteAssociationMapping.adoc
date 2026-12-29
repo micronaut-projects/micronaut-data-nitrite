@@ -68,6 +68,13 @@ When you save an `Author` with associated `Book` entities, the books are automat
 
 snippet::example.BookRepositoryExample[project-base="doc-examples/nitrite-example", source="main", tags="cascade-persist"]
 
+[.lang-typescript]
+--
+In TypeScript an entity is copied as it passes between Java and TypeScript, so an `Author` and its `Book` objects cannot refer to each other: set `books` only. The saved books do refer to their author, so save the author with a method that returns nothing, and not with `save`, which returns the author:
+
+snippet::example.AuthorRepository[project-base="doc-examples/nitrite-example", source="main", tags="persist", indent="0", languages="typescript"]
+--
+
 == Example: Many-To-One
 
 A `MANY_TO_ONE` association stores the foreign key reference to the associated entity (see the `Book` entity above).
@@ -123,6 +130,9 @@ snippet::example.CompositeFkParent[project-base="doc-examples/nitrite-example", 
 snippet::example.CompositeFkChild[project-base="doc-examples/nitrite-example", source="main", tags="composite-fk-child"]
 
 * https://docs.micronaut.io/latest/api/io/micronaut/core/annotation/Creator.html[@Creator] marks the constructor Micronaut Data uses to hydrate the entity on read. It is **required** here: because the parent association is a constructor argument, the resolved `CompositeFkParent` is passed in at construction time rather than through a setter.
+
+[.lang-typescript]
+A TypeScript class has a single constructor, so it needs no `@Creator`.
 
 The `@JoinColumns` annotation pairs each local `@JoinColumn` with the `referencedColumnName` on `CompositeFkParent` it corresponds to, so the join is resolved on both `tenantId` and `refId` together.
 

@@ -1,0 +1,7 @@
+micronaut:
+  nitrite:
+    default:
+      storage-mode: IN_MEMORY
+      create-indexes: true
+    audit:
+      storage-mode: IN_MEMORY

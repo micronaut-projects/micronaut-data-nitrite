@@ -9,7 +9,10 @@ snippet::example.PersonRepository[project-base="doc-examples/nitrite-example", s
 
 You can then use `PredicateSpecification` and `QuerySpecification` methods (see shared guide for details):
 
-snippet::example.PersonRepository[project-base="doc-examples/nitrite-example", source="main", tags="find", indent="0"]
+[.lang-typescript]
+In TypeScript the repository inherits these methods, and there is nothing to declare. Unlike the methods of `CrudRepository`, they return their result directly, not a `Promise`.
+
+snippet::example.PersonRepository[project-base="doc-examples/nitrite-example", source="main", tags="find", indent="0", languages="java,kotlin,groovy"]
 
 And execute the specifications from application code:
 
@@ -19,7 +22,10 @@ snippet::example.PersonRepositoryExample[project-base="doc-examples/nitrite-exam
 
 Nitrite supports sorting and pagination with Criteria API queries:
 
-snippet::example.PersonRepository[project-base="doc-examples/nitrite-example", source="main", tags="sorting-pagination"]
+[.lang-typescript]
+In TypeScript the repository inherits these methods from `PageableRepository` and `JpaSpecificationExecutor`.
+
+snippet::example.PersonRepository[project-base="doc-examples/nitrite-example", source="main", tags="sorting-pagination", languages="java,kotlin,groovy"]
 
 The `findAll(Specification, Pageable)` method returns a `Page<T>` with pagination metadata. You can create a `Pageable` with sorting:
 

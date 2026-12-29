@@ -1,0 +1,48 @@
+/*
+ * Convention for the TypeScript documentation example (doc-examples/nitrite-example-typescript).
+ *
+ * The annotation processors of the example are `typescriptCompiler` dependencies: they run in the TypeScript
+ * compile tool.
+ */
+plugins {
+    id "io.micronaut.build.internal.data-nitrite-dependencies"
+    id "io.micronaut.minimal.library"
+    id "io.micronaut.build.internal.java-base"
+    id "io.micronaut.build.internal.typescript"
+}
+
+micronaut {
+    version libs.versions.micronaut.platform.get()
+}
+
+configurations.configureEach {
+    resolutionStrategy.preferProjectModules()
+}
+
+tasks.withType(Test).configureEach {
+    useJUnitPlatform()
+}
+
+tasks.register("testExamples") {
+    dependsOn "test"
+}
+
+dependencies {
+    micronautBoms(
+            platform("io.micronaut:micronaut-core-bom:$micronautVersion"),
+            platform(mnSerde.micronaut.serde.bom),
+            platform(mnTest.micronaut.test.bom)
+    )
+    typescriptCompiler platform(mnSerde.micronaut.serde.bom)
+    typescriptCompiler mnSerde.micronaut.serde.processor
+
+    implementation "io.micronaut:micronaut-context-typescript"
+    implementation mn.micronaut.runtime
+
+    testImplementation mnTest.micronaut.test.junit5
+    testRuntimeOnly mnTest.junit.jupiter.engine
+    testRuntimeOnly mnTest.junit.platform.launcher
+    testRuntimeOnly mnSerde.micronaut.serde.jackson
+    testRuntimeOnly mnLogging.logback.classic
+    runtimeOnly mn.snakeyaml
+}
