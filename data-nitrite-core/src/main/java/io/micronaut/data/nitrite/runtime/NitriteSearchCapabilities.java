@@ -28,6 +28,8 @@ import java.util.EnumSet;
 
 /**
  * Reports the search capabilities Nitrite supports for searchable entities.
+ *
+ * @since 5.3.0
  */
 @Internal
 @Singleton

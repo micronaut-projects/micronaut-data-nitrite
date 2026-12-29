@@ -82,6 +82,7 @@ import static io.micronaut.data.nitrite.model.query.NitriteQueryOperators.NEAR;
 import static io.micronaut.data.nitrite.model.query.NitriteQueryOperators.NIN;
 import static io.micronaut.data.nitrite.model.query.NitriteQueryOperators.OR;
 import static io.micronaut.data.nitrite.model.query.NitriteQueryOperators.RIGHT;
+import static io.micronaut.data.nitrite.model.query.NitriteQueryOperators.SEARCH;
 import static io.micronaut.data.nitrite.model.query.NitriteQueryOperators.STR_LEN_CP;
 import static io.micronaut.data.nitrite.model.query.NitriteQueryOperators.SUBSTR_CP;
 import static io.micronaut.data.nitrite.model.query.NitriteQueryOperators.TO_DOUBLE;
@@ -516,7 +517,7 @@ final class NitritePredicateVisitor implements AdvancedPredicateVisitor<Persiste
             PersistentPropertyPath propertyPath = CriteriaUtils.requireProperty(field).getPropertyPath();
             fieldNames.add(getFieldName(propertyPath));
         }
-        query.put(NitriteQueryOperators.SEARCH, Map.of(
+        query.put(SEARCH, Map.of(
             "fields", fieldNames,
             "query", queryValue,
             "mode", mode.name()));
@@ -863,7 +864,7 @@ final class NitritePredicateVisitor implements AdvancedPredicateVisitor<Persiste
     }
 
     private static boolean isTopLevelOperator(String key) {
-        return AND.equals(key) || OR.equals(key) || EXPR.equals(key) || NOT.equals(key);
+        return AND.equals(key) || OR.equals(key) || EXPR.equals(key) || NOT.equals(key) || SEARCH.equals(key);
     }
 
     private void putFieldOperator(final String fieldName, final String op, @Nullable final Object value) {

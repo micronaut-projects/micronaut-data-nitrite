@@ -15,8 +15,10 @@
  */
 package io.micronaut.data.nitrite.repository;
 
-import io.micronaut.data.nitrite.annotation.NitriteRepository;
+import io.micronaut.data.annotation.Query;
+import io.micronaut.data.model.Pageable;
 import io.micronaut.data.model.search.SearchResults;
+import io.micronaut.data.nitrite.annotation.NitriteRepository;
 import io.micronaut.data.search.tck.entities.Book;
 import io.micronaut.data.search.tck.repositories.BookSearchRepository;
 
@@ -27,4 +29,13 @@ public interface NitriteBookSearchRepository extends BookSearchRepository {
     SearchResults<Book> searchByDescriptionSearchPhrase(String phrase);
 
     List<Book> findByTitleSearchPrefix(String prefix);
+
+    SearchResults<Book> searchByPagesGreaterThanAndSearch(int pages, String query, Pageable pageable);
+
+    SearchResults<Book> searchByAuthorOrSearch(String author, String query, Pageable pageable);
+
+    @Query("""
+        {"title": {"$text": :term}}
+        """)
+    SearchResults<Book> searchByNativeTitle(String term);
 }

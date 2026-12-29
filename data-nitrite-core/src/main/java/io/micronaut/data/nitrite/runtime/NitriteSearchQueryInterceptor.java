@@ -32,6 +32,8 @@ import java.util.Arrays;
 
 /**
  * Rejects vector requests before the shared search interceptor validates the vector property.
+ *
+ * @since 5.3.0
  */
 @InterceptorBean(NitriteRepository.class)
 @Internal

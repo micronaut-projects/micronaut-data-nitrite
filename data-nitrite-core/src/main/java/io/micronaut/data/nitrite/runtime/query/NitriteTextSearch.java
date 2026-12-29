@@ -41,6 +41,8 @@ import static org.dizitart.no2.filters.FluentFilter.where;
 
 /**
  * Binds portable text queries to Nitrite's text indexes and checks the matching words and phrases.
+ *
+ * @since 5.3.0
  */
 @Internal
 public final class NitriteTextSearch {
