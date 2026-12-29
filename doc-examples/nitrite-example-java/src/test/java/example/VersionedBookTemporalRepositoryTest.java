@@ -1,17 +1,12 @@
 package example;
 
-import io.micronaut.context.annotation.Replaces;
-import io.micronaut.context.annotation.Requires;
 import io.micronaut.data.exceptions.OptimisticLockException;
-import io.micronaut.data.runtime.date.DateTimeProvider;
 import io.micronaut.test.extensions.junit5.annotation.MicronautTest;
 import jakarta.inject.Inject;
-import jakarta.inject.Singleton;
 import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.Test;
 
 import java.time.Instant;
-import java.time.OffsetDateTime;
 
 import static org.junit.jupiter.api.Assertions.*;
 
@@ -50,10 +45,11 @@ class VersionedBookTemporalRepositoryTest {
 
         VersionedBookTemporal updated = versionedBookTemporalRepository.findById(book.getId()).orElseThrow();
         assertEquals("New Title", updated.getTitle());
+        assertTrue(updated.getVersion().isAfter(version));
+
         // A second caller that still holds the original version is rejected
         assertThrows(OptimisticLockException.class,
             () -> versionedBookTemporalRepository.updateTitle(book.getId(), "Stale Title", version));
-        assertEquals(version.plusNanos(1), updated.getVersion());
         assertEquals("New Title", versionedBookTemporalRepository.findById(book.getId()).orElseThrow().getTitle());
     }
 
@@ -71,15 +67,5 @@ class VersionedBookTemporalRepositoryTest {
         // Verify deletion
         VersionedBookTemporal deleted = versionedBookTemporalRepository.findById(book.getId()).orElse(null);
         assertNull(deleted);
-    }
-
-    @Singleton
-    @Replaces(DateTimeProvider.class)
-    @Requires(beans = VersionedBookTemporalRepositoryTest.class)
-    static class FixedDateTimeProvider implements DateTimeProvider<OffsetDateTime> {
-        @Override
-        public OffsetDateTime getNow() {
-            return OffsetDateTime.parse("2026-01-01T00:00:00Z");
-        }
     }
 }

@@ -189,7 +189,7 @@ public final class NitriteEntityOperations<T> extends AbstractSyncEntityOperatio
             } else {
                 persistAsInsert(meta);
             }
-        } catch (EntityExistsException e) {
+        } catch (EntityExistsException | OptimisticLockException e) {
             throw e;
         } catch (Exception e) {
             failed(e, "PERSIST");
@@ -463,6 +463,10 @@ public final class NitriteEntityOperations<T> extends AbstractSyncEntityOperatio
         if ((operationType == OperationType.UPDATE || operationType == OperationType.DELETE) && triggerMeta.versionProp() != null) {
             preVersionValue = triggerMeta.versionProp().getProperty().get(entity);
         }
-        return super.triggerPre(fn);
+        boolean vetoed = super.triggerPre(fn);
+        if (!vetoed && operationType == OperationType.UPDATE && triggerMeta.versionProp() != null) {
+            entity = NitriteCrudOperations.advanceTemporalVersion(entity, triggerMeta.versionProp().getProperty(), preVersionValue);
+        }
+        return vetoed;
     }
 }

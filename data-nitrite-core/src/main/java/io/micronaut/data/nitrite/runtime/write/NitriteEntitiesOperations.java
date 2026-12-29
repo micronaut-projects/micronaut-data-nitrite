@@ -37,6 +37,7 @@ import org.dizitart.no2.filters.Filter;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 
+import java.time.temporal.Temporal;
 import java.util.ArrayList;
 import java.util.IdentityHashMap;
 import java.util.List;
@@ -408,8 +409,12 @@ public final class NitriteEntitiesOperations<T> extends SyncEntitiesOperations<T
         if (meta.versionProp() != null) {
             Object versionValue = priorVersion(meta, entity);
             filter = NitriteCrudOperations.withVersion(filter, meta.versionProp(), versionValue, helper);
-            long nextVersion = (versionValue == null ? 0L : ((Number) versionValue).longValue()) + 1;
-            entity = helper.updateEntityId(meta.versionProp().getProperty(), entity, nextVersion);
+            if (versionValue instanceof Temporal) {
+                entity = NitriteCrudOperations.advanceTemporalVersion(entity, meta.versionProp().getProperty(), versionValue);
+            } else {
+                long nextVersion = (versionValue == null ? 0L : ((Number) versionValue).longValue()) + 1;
+                entity = helper.updateEntityId(meta.versionProp().getProperty(), entity, nextVersion);
+            }
             entities.set(index, entity);
         }
         Document update = repositoryWriter.toDocument(entity);

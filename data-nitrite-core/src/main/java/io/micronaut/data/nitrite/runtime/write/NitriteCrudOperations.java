@@ -17,13 +17,17 @@ package io.micronaut.data.nitrite.runtime.write;
 
 import io.micronaut.core.annotation.Internal;
 import io.micronaut.core.annotation.Nullable;
+import io.micronaut.core.beans.BeanProperty;
 import io.micronaut.data.model.runtime.RuntimePersistentProperty;
 import io.micronaut.data.nitrite.runtime.NitriteOperationsHelper;
+import io.micronaut.data.nitrite.runtime.TemporalVersions;
 import io.micronaut.data.nitrite.runtime.query.NitriteFilterUtils;
 import org.dizitart.no2.collection.Document;
 import org.dizitart.no2.collection.NitriteCollection;
 import org.dizitart.no2.collection.UpdateOptions;
 import org.dizitart.no2.filters.Filter;
+
+import java.util.Objects;
 
 /**
  * Collection-level primitives used by the Jakarta Data CRUD implementation.
@@ -70,6 +74,21 @@ final class NitriteCrudOperations {
     static Filter withVersion(Filter identityFilter, RuntimePersistentProperty<?> versionProp,
                               @Nullable Object version, NitriteOperationsHelper helper) {
         return Filter.and(identityFilter, NitriteFilterUtils.eq(versionProp.getPersistedName(), helper.toFilterValue(version)));
+    }
+
+    /**
+     * Moves a temporal version that the clock left at or before the previous one past it.
+     *
+     * @param entity   the entity, holding the version that its update generated
+     * @param version  the version property
+     * @param previous the version that the update replaces
+     * @param <T>      the entity type
+     * @return the entity, or its replacement when it is immutable
+     */
+    static <T> T advanceTemporalVersion(T entity, BeanProperty<T, Object> version, @Nullable Object previous) {
+        Object generated = version.get(entity);
+        Object next = TemporalVersions.next(previous, generated);
+        return Objects.equals(next, generated) ? entity : version.withValue(entity, next);
     }
 
     static long remove(NitriteCollection collection, Filter identityFilter) {
