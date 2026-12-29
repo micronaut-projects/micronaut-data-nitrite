@@ -1,6 +1,7 @@
 package example
 
 import io.micronaut.test.extensions.junit5.annotation.MicronautTest
+import io.micronaut.transaction.TransactionOperations
 import io.micronaut.transaction.exceptions.UnexpectedRollbackException
 import org.junit.jupiter.api.Assertions.{assertEquals, assertThrows}
 import org.junit.jupiter.api.{AfterEach, Test}
@@ -8,7 +9,11 @@ import org.junit.jupiter.api.{AfterEach, Test}
 import scala.jdk.CollectionConverters.*
 
 @MicronautTest(transactional = false)
-class TransactionServiceTest(transactionService: TransactionService, bookRepository: BookRepository):
+class TransactionServiceTest(
+  transactionService: TransactionService,
+  bookRepository: BookRepository,
+  transactionOperations: TransactionOperations[?]
+):
 
   @AfterEach
   def cleanup(): Unit =
@@ -31,6 +36,16 @@ class TransactionServiceTest(transactionService: TransactionService, bookReposit
     transactionService.saveOnAnotherThread("Book from another thread")
 
     assertEquals(List("Book from another thread"), titles)
+
+  @Test
+  def testSaveOnAnotherThreadIsRolledBack(): Unit =
+    transactionOperations.executeWrite { status =>
+      transactionService.saveOnAnotherThread("Rolled back Book")
+      status.setRollbackOnly()
+      null
+    }
+
+    assertEquals(Nil, titles)
 
   @Test
   def testNonTransactionalOperation(): Unit =
