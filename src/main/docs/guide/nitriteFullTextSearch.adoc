@@ -1,0 +1,26 @@
+Annotate an entity with `@Searchable` and mark the string properties to search with
+`@SearchField`. Nitrite creates a full-text index for each searchable property when automatic
+index creation is enabled. Field weights affect relevance. A match in this example's title
+contributes more to the score than the same match in its description.
+
+snippet::example.SearchableBook[project-base="doc-examples/nitrite-example", source="main", tags="searchable-book"]
+
+Extend `SearchRepository` to search all annotated fields. Derived methods can target a single
+field. `SearchPhrase` matches adjacent words in order within that field, and `SearchPrefix`
+matches the start of a word.
+
+snippet::example.SearchableBookRepository[project-base="doc-examples/nitrite-example", source="main", tags="search-repository"]
+
+With an unsorted `Pageable`, Nitrite ranks the full set of matches before selecting a page.
+`SearchResults` exposes the scored hits on that page and the total number of matches.
+
+snippet::example.SearchableBookRepositorySpec[project-base="doc-examples/nitrite-example", source="test", tags="search-usage", indent="0"]
+
+The portable search string also accepts whole words, quoted phrases, field scoping, negation, and
+`OR` alternatives. Nitrite uses the available indexes to narrow eligible queries and checks the
+remaining conditions against the documents. When the necessary indexes are absent, it scans the
+documents directly.
+
+Nitrite's portable search does not support stemming, fuzzy matching, highlighting, query-time
+boosts, minimum score thresholds, language overrides, or vector or hybrid search. Use
+<<nitriteIndexes, Automated Index Creation>> for Nitrite's native JSON `$text` filter.

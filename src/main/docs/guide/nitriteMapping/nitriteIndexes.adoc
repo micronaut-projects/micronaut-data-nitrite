@@ -41,16 +41,7 @@ Nitrite-specific indexes can be declared with ann:data.nitrite.annotation.FullTe
 
 Use `@FullTextIndex` on string fields that should be queried with Nitrite's `$text` filter in JSON `@Query` methods.
 
-The portable Micronaut Data search API uses `@Searchable` entities and `@SearchField` properties.
-Nitrite creates full-text indexes for those properties when automatic index creation is enabled.
-Portable searches support whole words, prefixes, quoted phrases, field scoping, negation, and
-`OR` alternatives. A phrase must match adjacent words in one field. The repository uses the
-indexes to narrow eligible queries and checks the remaining conditions against the documents.
-If the needed indexes are absent, the query checks the documents directly.
-
-Portable search supports weighted relevance and paging. Stemming, fuzzy matching, highlighting,
-query-time boosts, minimum score thresholds, language overrides, and vector or hybrid search are
-unsupported. Use JSON `$text` queries for Nitrite's native text filter syntax.
+See <<nitriteFullTextSearch, Full-text Search>> for the portable Micronaut Data search API.
 
 Spatial indexes are covered in <<nitriteSpatial, Spatial Queries>>.
 

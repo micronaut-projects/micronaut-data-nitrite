@@ -97,6 +97,7 @@ dependencies {
     spatialPresentTestRuntimeOnly platform(libs.boms.nitrite)
     spatialPresentTestCompileOnly projects.micronautDataNitriteSpatial
     spatialPresentTestRuntimeOnly projects.micronautDataNitriteSpatial
+    spatialPresentTestRuntimeOnly projects.micronautDataNitriteRocksdb
     spatialPresentTestAnnotationProcessor projects.micronautDataNitrite
 
     // No micronautDataNitrite here by design - see the generatedQueryTest source set.

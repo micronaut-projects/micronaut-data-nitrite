@@ -4,6 +4,7 @@ nitriteQuickStart:
   title: Quick Start
 nitriteConfiguration: Configuration
 nitriteRepositories: Repositories
+nitriteFullTextSearch: Full-text Search
 nitriteMapping:
   title: Mapping Entities
   nitriteAnnotations: Mapping Annotations
