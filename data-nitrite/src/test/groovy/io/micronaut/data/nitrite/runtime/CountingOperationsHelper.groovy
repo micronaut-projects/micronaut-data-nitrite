@@ -7,6 +7,8 @@ import org.dizitart.no2.collection.Document
 import org.dizitart.no2.collection.NitriteCollection
 import org.dizitart.no2.filters.Filter
 
+import java.util.function.Supplier
+
 /**
  * Test double for {@link NitriteOperationsHelper} that serves pre-registered collections and
  * records how often each one was looked up, so a test can assert the number of association
@@ -17,6 +19,11 @@ class CountingOperationsHelper implements NitriteOperationsHelper {
     @Override
     void checkWritable() {
         // This helper uses standalone collections without transaction management.
+    }
+
+    @Override
+    def <T> T executeWrite(Supplier<T> write) {
+        write.get()
     }
 
     private final Map<Class<?>, NitriteCollection> collections = [:]

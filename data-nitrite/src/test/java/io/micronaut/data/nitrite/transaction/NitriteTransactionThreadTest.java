@@ -85,6 +85,7 @@ class NitriteTransactionThreadTest {
     @Test
     void rejectsOverlappingWritesInTheSameTransaction() {
         BlockingWriteListener listener = context.getBean(BlockingWriteListener.class);
+        save("original");
         transactions.executeWrite(status -> {
             Runnable firstWrite = PropagatedContext.wrapCurrent(() -> {
                 save("hold write");
@@ -95,17 +96,23 @@ class NitriteTransactionThreadTest {
                 assertThrows(DataAccessException.class, () -> save("overlapping"));
                 // A separate datasource can still write independently.
                 secondary.save(new DatasourceRecord("independent"));
+                DataAccessException error = assertThrows(DataAccessException.class,
+                    () -> repository.findAndRename("original", "overlapping rename"));
+                assertEquals("Cannot execute overlapping writes in the same Nitrite transaction", error.getMessage());
             } finally {
                 listener.release.countDown();
                 first.orTimeout(10, TimeUnit.SECONDS).join();
             }
             save("sequential");
+            assertEquals(1, repository.findAndRename("original", "sequential rename"));
             return null;
         });
 
         assertEquals(1, count("hold write"));
         assertEquals(0, count("overlapping"));
         assertEquals(1, count("sequential"));
+        assertEquals(0, count("overlapping rename"));
+        assertEquals(1, count("sequential rename"));
         assertEquals(1, secondary.findByLabel("independent").size());
     }
 

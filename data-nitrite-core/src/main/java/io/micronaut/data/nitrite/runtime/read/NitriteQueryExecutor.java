@@ -200,11 +200,11 @@ public final class NitriteQueryExecutor {
      * @return the first matching result, or null if none found
      */
     public <T, R> @Nullable R findOne(@NonNull PreparedQuery<T, R> q, NitritePreparedQuery<T, R> nq) {
-        NitriteCollection coll = collectionFactory.apply(nq.getRootEntity());
         if (nq.getUpdateMap() != null) {
             return updateResult(q, nq);
         }
 
+        NitriteCollection coll = collectionFactory.apply(nq.getRootEntity());
         Filter filter = nq.getNitriteFilter();
 
         if (isCountQuery(q, nq)) {
@@ -534,7 +534,10 @@ public final class NitriteQueryExecutor {
      * @return optional containing the number of updated entities
      */
     public Optional<Number> executeUpdate(@NonNull PreparedQuery<?, ?> q, NitritePreparedQuery<?, ?> nq) {
-        helper.checkWritable();
+        return helper.executeWrite(() -> doExecuteUpdate(q, nq));
+    }
+
+    private Optional<Number> doExecuteUpdate(PreparedQuery<?, ?> q, NitritePreparedQuery<?, ?> nq) {
         Object[] jsonParams = buildJsonParameterValues(nq);
         Map<String, Object> namedParameters = buildNamedParameterValues(nq);
 

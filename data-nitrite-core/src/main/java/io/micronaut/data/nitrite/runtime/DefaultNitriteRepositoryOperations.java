@@ -103,6 +103,7 @@ import java.util.Optional;
 import java.util.UUID;
 import java.util.concurrent.atomic.AtomicLong;
 import java.util.function.Predicate;
+import java.util.function.Supplier;
 import java.util.stream.Stream;
 import java.util.stream.StreamSupport;
 
@@ -337,6 +338,11 @@ public final class DefaultNitriteRepositoryOperations extends AbstractRepository
     @Override
     public void checkWritable() {
         collectionRegistry.checkWritable();
+    }
+
+    @Override
+    public <T> T executeWrite(Supplier<T> write) {
+        return collectionRegistry.executeWrite(write);
     }
 
     @Override
@@ -1176,7 +1182,7 @@ public final class DefaultNitriteRepositoryOperations extends AbstractRepository
 
     @Override
     public Optional<Number> executeUpdate(@NonNull final PreparedQuery<?, Number> q) {
-        return collectionRegistry.executeWrite(() -> queryExecutor.executeUpdate(q, getNitritePreparedQuery(q)));
+        return queryExecutor.executeUpdate(q, getNitritePreparedQuery(q));
     }
 
     /**
