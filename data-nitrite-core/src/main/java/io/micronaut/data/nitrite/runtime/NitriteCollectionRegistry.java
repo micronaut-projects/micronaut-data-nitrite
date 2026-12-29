@@ -43,6 +43,7 @@ import java.util.Map;
 import java.util.Set;
 import java.util.concurrent.ConcurrentHashMap;
 import java.util.function.Function;
+import java.util.function.Supplier;
 
 import static org.dizitart.no2.index.IndexOptions.indexOptions;
 
@@ -137,6 +138,11 @@ final class NitriteCollectionRegistry {
         if (transaction != null && transaction.isReadOnly()) {
             throw new DataAccessException("Cannot execute a write operation in a read-only Nitrite transaction");
         }
+    }
+
+    <T> T executeWrite(Supplier<T> write) {
+        NitriteTransactionContext transaction = transactionOperations.findTransactionContext();
+        return transaction == null ? write.get() : transaction.executeWrite(write);
     }
 
     private void ensureIndexes(Class<?> type, NitriteCollection collection, String name) {

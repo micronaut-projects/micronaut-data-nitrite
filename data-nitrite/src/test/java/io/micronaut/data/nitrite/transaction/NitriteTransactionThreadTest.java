@@ -1,7 +1,10 @@
 package io.micronaut.data.nitrite.transaction;
 
 import io.micronaut.context.ApplicationContext;
+import io.micronaut.context.annotation.Requires;
 import io.micronaut.core.propagation.PropagatedContext;
+import io.micronaut.data.event.EntityEventContext;
+import io.micronaut.data.event.EntityEventListener;
 import io.micronaut.data.exceptions.DataAccessException;
 import io.micronaut.data.nitrite.model.DatasourceRecord;
 import io.micronaut.data.nitrite.repository.PrimaryDatasourceRepository;
@@ -13,6 +16,7 @@ import io.micronaut.transaction.TransactionStatus;
 import io.micronaut.transaction.exceptions.UnexpectedRollbackException;
 import io.micronaut.transaction.support.DefaultTransactionDefinition;
 import io.micronaut.transaction.support.TransactionSynchronization;
+import jakarta.inject.Singleton;
 import org.dizitart.no2.transaction.Session;
 import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.BeforeEach;
@@ -21,12 +25,15 @@ import org.junit.jupiter.api.Test;
 import java.util.Map;
 import java.util.concurrent.CompletionException;
 import java.util.concurrent.CompletableFuture;
+import java.util.concurrent.CountDownLatch;
 import java.util.concurrent.ExecutorService;
 import java.util.concurrent.Executors;
+import java.util.concurrent.TimeUnit;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertInstanceOf;
 import static org.junit.jupiter.api.Assertions.assertThrows;
+import static org.junit.jupiter.api.Assertions.assertTrue;
 
 /**
  * Repository calls on another thread that carries the propagated context of a transaction.
@@ -43,7 +50,8 @@ class NitriteTransactionThreadTest {
     void start() {
         context = ApplicationContext.run(Map.of(
             "micronaut.nitrite.primary.storage-mode", "MVSTORE",
-            "micronaut.nitrite.secondary.storage-mode", "MVSTORE"));
+            "micronaut.nitrite.secondary.storage-mode", "MVSTORE",
+            "test.nitrite.transaction-threads", true));
         executor = Executors.newSingleThreadExecutor();
         repository = context.getBean(PrimaryDatasourceRepository.class);
         secondary = context.getBean(SecondaryDatasourceRepository.class);
@@ -72,6 +80,33 @@ class NitriteTransactionThreadTest {
 
         assertEquals(1, count("here"));
         assertEquals(1, count("there"));
+    }
+
+    @Test
+    void rejectsOverlappingWritesInTheSameTransaction() {
+        BlockingWriteListener listener = context.getBean(BlockingWriteListener.class);
+        transactions.executeWrite(status -> {
+            Runnable firstWrite = PropagatedContext.wrapCurrent(() -> {
+                save("hold write");
+            });
+            CompletableFuture<Void> first = CompletableFuture.runAsync(firstWrite, executor);
+            try {
+                await(listener.entered);
+                assertThrows(DataAccessException.class, () -> save("overlapping"));
+                // A separate datasource can still write independently.
+                secondary.save(new DatasourceRecord("independent"));
+            } finally {
+                listener.release.countDown();
+                first.orTimeout(10, TimeUnit.SECONDS).join();
+            }
+            save("sequential");
+            return null;
+        });
+
+        assertEquals(1, count("hold write"));
+        assertEquals(0, count("overlapping"));
+        assertEquals(1, count("sequential"));
+        assertEquals(1, secondary.findByLabel("independent").size());
     }
 
     @Test
@@ -274,5 +309,30 @@ class NitriteTransactionThreadTest {
 
     private void onOtherThread(Runnable work) {
         CompletableFuture.runAsync(PropagatedContext.wrapCurrent(work), executor).join();
+    }
+
+    private static void await(CountDownLatch latch) {
+        try {
+            assertTrue(latch.await(10, TimeUnit.SECONDS), "Timed out waiting for the write");
+        } catch (InterruptedException e) {
+            Thread.currentThread().interrupt();
+            throw new AssertionError(e);
+        }
+    }
+
+    @Singleton
+    @Requires(property = "test.nitrite.transaction-threads")
+    static class BlockingWriteListener implements EntityEventListener<DatasourceRecord> {
+        private final CountDownLatch entered = new CountDownLatch(1);
+        private final CountDownLatch release = new CountDownLatch(1);
+
+        @Override
+        public boolean prePersist(EntityEventContext<DatasourceRecord> event) {
+            if ("hold write".equals(event.getEntity().getLabel())) {
+                entered.countDown();
+                await(release);
+            }
+            return true;
+        }
     }
 }

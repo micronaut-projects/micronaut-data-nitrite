@@ -118,19 +118,14 @@ public class DefaultNitriteTransactionOperations extends AbstractDefaultTransact
   @Override
   protected void doCommit(final DefaultTransactionStatus<Session> tx) {
     if (tx.getTransaction() instanceof NitriteTransactionContext context) {
-      context.getTransaction().commit();
-      context.setCompleted();
+      context.commit();
     }
   }
 
   @Override
   protected void doRollback(final DefaultTransactionStatus<Session> tx) {
     if (tx.getTransaction() instanceof NitriteTransactionContext context) {
-      try {
-        context.getTransaction().rollback();
-      } finally {
-        context.setCompleted();
-      }
+      context.rollback();
     }
   }
 

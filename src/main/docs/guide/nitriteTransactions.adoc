@@ -31,6 +31,8 @@ CompletableFuture.runAsync(task, executor).join();
 
 The transaction ends when the transactional method or callback returns, so wait for such a task before that. A call that comes later is not part of the transaction. Without the propagated context, a repository call on another thread runs outside the transaction.
 
+Run writes in the same transaction one at a time when handing work between threads. If another thread is already writing in that transaction, a repository write throws `DataAccessException` before it invokes entity callbacks or changes stored data.
+
 NOTE: A transaction that you open with `SynchronousTransactionManager.getTransaction` is not in the propagated context. Make the repository calls in `status.propagate(...)`, as with the other Micronaut Data modules.
 
 === Read-only transactions

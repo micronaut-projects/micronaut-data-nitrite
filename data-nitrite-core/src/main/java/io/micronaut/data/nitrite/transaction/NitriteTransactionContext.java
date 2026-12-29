@@ -16,9 +16,13 @@
 package io.micronaut.data.nitrite.transaction;
 
 import io.micronaut.core.annotation.Internal;
+import io.micronaut.data.exceptions.DataAccessException;
 
 import org.dizitart.no2.collection.NitriteCollection;
 import org.dizitart.no2.transaction.Transaction;
+
+import java.util.concurrent.locks.ReentrantLock;
+import java.util.function.Supplier;
 
 /**
  * Transaction context holder that provides transaction-aware collection and repository access.
@@ -30,6 +34,7 @@ public class NitriteTransactionContext {
 
     private final Transaction transaction;
     private final boolean readOnly;
+    private final ReentrantLock writeLock = new ReentrantLock();
     private volatile boolean completed;
 
   /**
@@ -73,8 +78,49 @@ public class NitriteTransactionContext {
       return completed;
   }
 
-  final void setCompleted() {
-      completed = true;
+  /**
+   * Runs one repository write. Nitrite appends to its transaction journal after releasing its
+   * collection lock, so the entire write must stay within this guard. Same-thread cascades can reenter.
+   *
+   * @param write the repository write
+   * @param <T> the result type
+   * @return the write result
+   */
+  public <T> T executeWrite(Supplier<T> write) {
+      if (readOnly) {
+          throw new DataAccessException("Cannot execute a write operation in a read-only Nitrite transaction");
+      }
+      if (!writeLock.tryLock()) {
+          throw new DataAccessException("Cannot execute overlapping writes in the same Nitrite transaction");
+      }
+      try {
+          if (completed) {
+              throw new DataAccessException("Cannot execute a write operation after the Nitrite transaction has ended");
+          }
+          return write.get();
+      } finally {
+          writeLock.unlock();
+      }
+  }
+
+  final void commit() {
+      writeLock.lock();
+      try {
+          transaction.commit();
+          completed = true;
+      } finally {
+          writeLock.unlock();
+      }
+  }
+
+  final void rollback() {
+      writeLock.lock();
+      try {
+          transaction.rollback();
+      } finally {
+          completed = true;
+          writeLock.unlock();
+      }
   }
 
     /**
