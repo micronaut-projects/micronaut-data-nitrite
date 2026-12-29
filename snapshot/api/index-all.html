@@ -108,6 +108,12 @@ loadScripts(document, 'script');</script>
 <dd>
 <div class="block">Select the measured strategy for the configured storage mode.</div>
 </dd>
+<dt><a href="io/micronaut/data/nitrite/runtime/DefaultNitriteRepositoryOperations.html#autoPopulate(io.micronaut.data.model.runtime.RuntimePersistentProperty,java.lang.Object)" class="member-name-link">autoPopulate(RuntimePersistentProperty, Object)</a> - Method in class io.micronaut.data.nitrite.runtime.<a href="io/micronaut/data/nitrite/runtime/DefaultNitriteRepositoryOperations.html" title="class in io.micronaut.data.nitrite.runtime">DefaultNitriteRepositoryOperations</a></dt>
+<dd>&nbsp;</dd>
+<dt><a href="io/micronaut/data/nitrite/runtime/NitriteOperationsHelper.html#autoPopulate(io.micronaut.data.model.runtime.RuntimePersistentProperty,java.lang.Object)" class="member-name-link">autoPopulate(RuntimePersistentProperty, Object)</a> - Method in interface io.micronaut.data.nitrite.runtime.<a href="io/micronaut/data/nitrite/runtime/NitriteOperationsHelper.html" title="interface in io.micronaut.data.nitrite.runtime">NitriteOperationsHelper</a></dt>
+<dd>
+<div class="block">Computes the value of an auto-populated property.</div>
+</dd>
 <dt><a href="io/micronaut/data/nitrite/model/query/NitriteQueryOperators.html#AVG" class="member-name-link">AVG</a> - Static variable in class io.micronaut.data.nitrite.model.query.<a href="io/micronaut/data/nitrite/model/query/NitriteQueryOperators.html" title="class in io.micronaut.data.nitrite.model.query">NitriteQueryOperators</a></dt>
 <dd>
 <div class="block">Average aggregation operator.</div>
@@ -510,6 +516,15 @@ intermediate value's fields (e.g.</div>
 <dt><a href="io/micronaut/data/nitrite/spi/NitriteSpatialSupport.html#deserializationPatterns()" class="member-name-link">deserializationPatterns()</a> - Method in interface io.micronaut.data.nitrite.spi.<a href="io/micronaut/data/nitrite/spi/NitriteSpatialSupport.html" title="interface in io.micronaut.data.nitrite.spi">NitriteSpatialSupport</a></dt>
 <dd>
 <div class="block">Supplies additional JEP 290 patterns for the geometry values stored by this integration.</div>
+</dd>
+<dt><a href="io/micronaut/data/nitrite/runtime/read/CollectionProjectionMapper.html#distinct(java.lang.Iterable,java.util.List,io.micronaut.data.model.runtime.RuntimePersistentEntity,java.lang.Class,boolean)" class="member-name-link">distinct(Iterable, List, RuntimePersistentEntity, Class, boolean)</a> - Method in class io.micronaut.data.nitrite.runtime.read.<a href="io/micronaut/data/nitrite/runtime/read/CollectionProjectionMapper.html" title="class in io.micronaut.data.nitrite.runtime.read">CollectionProjectionMapper</a></dt>
+<dd>
+<div class="block">Keeps the first document of each combination of projected values, lazily, so that a caller
+applying a row window reads no further than it needs.</div>
+</dd>
+<dt><a href="io/micronaut/data/nitrite/model/query/NitriteQueryOperators.html#DISTINCT" class="member-name-link">DISTINCT</a> - Static variable in class io.micronaut.data.nitrite.model.query.<a href="io/micronaut/data/nitrite/model/query/NitriteQueryOperators.html" title="class in io.micronaut.data.nitrite.model.query">NitriteQueryOperators</a></dt>
+<dd>
+<div class="block">Marks a projection whose results are returned once per combination of projected values.</div>
 </dd>
 <dt><a href="io/micronaut/data/nitrite/runtime/query/ast/NitriteFilterAST.ExprValueNode.Divide.html#%3Cinit%3E(io.micronaut.data.nitrite.runtime.query.ast.NitriteFilterAST.ExprValueNode,io.micronaut.data.nitrite.runtime.query.ast.NitriteFilterAST.ExprValueNode)" class="member-name-link">Divide(NitriteFilterAST.ExprValueNode, NitriteFilterAST.ExprValueNode)</a> - Constructor for record class io.micronaut.data.nitrite.runtime.query.ast.<a href="io/micronaut/data/nitrite/runtime/query/ast/NitriteFilterAST.ExprValueNode.Divide.html" title="class in io.micronaut.data.nitrite.runtime.query.ast">NitriteFilterAST.ExprValueNode.Divide</a></dt>
 <dd>
@@ -1595,6 +1610,14 @@ of entities passed in when an entity was vetoed, had no identity, or was already
 <dd>
 <div class="block">Returns whether to create indexes.</div>
 </dd>
+<dt><a href="io/micronaut/data/nitrite/runtime/query/NitriteQueryParser.html#isDistinctProjection(java.lang.String)" class="member-name-link">isDistinctProjection(String)</a> - Method in class io.micronaut.data.nitrite.runtime.query.<a href="io/micronaut/data/nitrite/runtime/query/NitriteQueryParser.html" title="class in io.micronaut.data.nitrite.runtime.query">NitriteQueryParser</a></dt>
+<dd>
+<div class="block">Check if a JSON query asks for the distinct values of its projection.</div>
+</dd>
+<dt><a href="io/micronaut/data/nitrite/runtime/query/GeneratedQueryParser.html#isDistinctProjection(java.lang.String)" class="member-name-link">isDistinctProjection(String)</a> - Static method in class io.micronaut.data.nitrite.runtime.query.<a href="io/micronaut/data/nitrite/runtime/query/GeneratedQueryParser.html" title="class in io.micronaut.data.nitrite.runtime.query">GeneratedQueryParser</a></dt>
+<dd>
+<div class="block">Whether a generated query selects distinct rows.</div>
+</dd>
 <dt><a href="io/micronaut/data/nitrite/model/query/builder/NitriteSortKey.html#isExpression()" class="member-name-link">isExpression()</a> - Method in record class io.micronaut.data.nitrite.model.query.builder.<a href="io/micronaut/data/nitrite/model/query/builder/NitriteSortKey.html" title="class in io.micronaut.data.nitrite.model.query.builder">NitriteSortKey</a></dt>
 <dd>
 <div class="block">Whether this key is computed per document rather than read from a stored field.</div>
@@ -1867,6 +1890,11 @@ containing <code>%</code>, <code>_</code>, or <code>*</code> characters.</div>
 <dt><a href="io/micronaut/data/nitrite/model/query/NitriteInternalKeys.html#NEGATE" class="member-name-link">NEGATE</a> - Static variable in class io.micronaut.data.nitrite.model.query.<a href="io/micronaut/data/nitrite/model/query/NitriteInternalKeys.html" title="class in io.micronaut.data.nitrite.model.query">NitriteInternalKeys</a></dt>
 <dd>
 <div class="block">Numeric negation update flag.</div>
+</dd>
+<dt><a href="io/micronaut/data/nitrite/runtime/TemporalVersions.html#next(java.lang.Object,java.lang.Object)" class="member-name-link">next(Object, Object)</a> - Static method in class io.micronaut.data.nitrite.runtime.<a href="io/micronaut/data/nitrite/runtime/TemporalVersions.html" title="class in io.micronaut.data.nitrite.runtime">TemporalVersions</a></dt>
+<dd>
+<div class="block">The version to store: the one from the clock when it is later than the previous version, or
+else the smallest step after the previous version that its stored form can tell apart.</div>
 </dd>
 <dt><a href="io/micronaut/data/nitrite/model/query/NitriteQueryOperators.html#NIN" class="member-name-link">NIN</a> - Static variable in class io.micronaut.data.nitrite.model.query.<a href="io/micronaut/data/nitrite/model/query/NitriteQueryOperators.html" title="class in io.micronaut.data.nitrite.model.query">NitriteQueryOperators</a></dt>
 <dd>
@@ -2914,6 +2942,10 @@ function.</div>
 </dl>
 <h2 class="title" id="I:T">T</h2>
 <dl class="index">
+<dt><a href="io/micronaut/data/nitrite/runtime/TemporalVersions.html" class="type-name-link" title="class in io.micronaut.data.nitrite.runtime">TemporalVersions</a> - Class in <a href="io/micronaut/data/nitrite/runtime/package-summary.html">io.micronaut.data.nitrite.runtime</a></dt>
+<dd>
+<div class="block">Keeps a temporal version moving forward on every update.</div>
+</dd>
 <dt><a href="io/micronaut/data/nitrite/runtime/query/NitriteFilterUtils.html#text(java.lang.String,java.lang.String)" class="member-name-link">text(String, String)</a> - Static method in class io.micronaut.data.nitrite.runtime.query.<a href="io/micronaut/data/nitrite/runtime/query/NitriteFilterUtils.html" title="class in io.micronaut.data.nitrite.runtime.query">NitriteFilterUtils</a></dt>
 <dd>
 <div class="block">Creates a text match filter.</div>
@@ -3310,6 +3342,10 @@ the order they are declared.</div>
 </dl>
 <h2 class="title" id="I:W">W</h2>
 <dl class="index">
+<dt><a href="io/micronaut/data/nitrite/runtime/read/CollectionProjectionMapper.html#window(java.util.stream.Stream,long,long)" class="member-name-link">window(Stream, long, long)</a> - Static method in class io.micronaut.data.nitrite.runtime.read.<a href="io/micronaut/data/nitrite/runtime/read/CollectionProjectionMapper.html" title="class in io.micronaut.data.nitrite.runtime.read">CollectionProjectionMapper</a></dt>
+<dd>
+<div class="block">Applies a row window to distinct documents.</div>
+</dd>
 <dt><a href="io/micronaut/data/nitrite/runtime/read/CursorWindow.html#withholdSortedLimit(org.dizitart.no2.collection.FindOptions,boolean)" class="member-name-link">withholdSortedLimit(FindOptions, boolean)</a> - Static method in class io.micronaut.data.nitrite.runtime.read.<a href="io/micronaut/data/nitrite/runtime/read/CursorWindow.html" title="class in io.micronaut.data.nitrite.runtime.read">CursorWindow</a></dt>
 <dd>
 <div class="block">Takes the row bound off a sorted find when the backend benefits from cursor-side limiting.</div>

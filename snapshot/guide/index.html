@@ -1391,7 +1391,7 @@ interface BookRepository extends CrudRepository&lt;Book, String&gt;, JpaSpecific
 </div>
 </div>
 <div class="paragraph">
-<p>For example, methods such as <code>findDistinctTitle()</code>, <code>countByAuthorId(&#8230;&#8203;)</code>, and <code>countByTitle(&#8230;&#8203;)</code> are resolved by the Nitrite runtime without requiring a native Nitrite aggregation pipeline. Native single-field projections, including <code>@Query</code> methods that use <code>"$project"</code>, return scalar result lists such as <code>List&lt;String&gt;</code>.</p>
+<p>For example, methods such as <code>findDistinctTitle()</code>, <code>countByAuthorId(&#8230;&#8203;)</code>, and <code>countByTitle(&#8230;&#8203;)</code> are resolved by the Nitrite runtime without requiring a native Nitrite aggregation pipeline. <code>findDistinctTitle()</code> returns each title once, even when several documents have the same title. Native single-field projections, including <code>@Query</code> methods that use <code>"$project"</code>, return scalar result lists such as <code>List&lt;String&gt;</code>.</p>
 </div>
 <div class="listingblock multi-language-sample">
 <div class="content">
@@ -5162,33 +5162,33 @@ interface VersionedBookRepository extends CrudRepository&lt;VersionedBook, Strin
 <h2 id="_partial_updates_with_optimistic_locking">Partial Updates with Optimistic Locking</h2>
 <div class="sectionbody">
 <div class="paragraph">
-<p>You can use the <code>@Version</code> field in partial update or delete methods. In this case, the version must match the version of the stored record:</p>
+<p>Annotate a parameter of a partial update or delete method with <code>@Version</code> to restrict the method to that version. The version must match the version of the stored record, otherwise an <code>OptimisticLockException</code> is thrown:</p>
 </div>
 <div class="listingblock multi-language-sample">
 <div class="content">
 <pre class="highlightjs highlight"><code class="language-java hljs" data-lang="java">    // Partial update with version check
-    void updateTitle(@Id String id, String title, Long version);
+    void updateTitle(@Id String id, String title, @Version Long version);
 
     // Partial delete with version check
-    void delete(@Id String id, Long version);</code></pre>
+    void delete(@Id String id, @Version Long version);</code></pre>
 </div>
 </div>
 <div class="listingblock multi-language-sample">
 <div class="content">
 <pre class="highlightjs highlight"><code class="language-kotlin hljs" data-lang="kotlin">    // Partial update with version check
-    fun updateTitle(@Id id: String, title: String, version: Long?)
+    fun updateTitle(@Id id: String, title: String, @Version version: Long?)
 
     // Partial delete with version check
-    fun delete(@Id id: String, version: Long?)</code></pre>
+    fun delete(@Id id: String, @Version version: Long?)</code></pre>
 </div>
 </div>
 <div class="listingblock multi-language-sample">
 <div class="content">
 <pre class="highlightjs highlight"><code class="language-groovy hljs" data-lang="groovy">    // Partial update with version check
-    void updateTitle(@Id String id, String title, Long version)
+    void updateTitle(@Id String id, String title, @Version Long version)
 
     // Partial delete with version check
-    void delete(@Id String id, Long version)</code></pre>
+    void delete(@Id String id, @Version Long version)</code></pre>
 </div>
 </div>
 <div class="paragraph">
@@ -5217,6 +5217,18 @@ interface VersionedBookRepository extends CrudRepository&lt;VersionedBook, Strin
         bookRepository.updateTitle(id, "New Title", currentVersion)
     }</code></pre>
 </div>
+</div>
+<div class="admonitionblock important">
+<table>
+<tr>
+<td class="icon">
+<i class="fa icon-important" title="Important"></i>
+</td>
+<td class="content">
+In a method such as <code>updateTitle</code>, the <code>@Version</code> annotation on the parameter is required. Without it, <code>version</code> is an ordinary property to update: the stored version is not checked, and the value that you pass replaces it. A method that names the version in its criteria, such as <code>updateByIdAndVersion</code>, does not need the annotation.
+</td>
+</tr>
+</table>
 </div>
 <div class="paragraph">
 <p>Calling <code>delete</code> with the current version removes the record only if the version still matches:</p>
@@ -5318,6 +5330,9 @@ class VersionedBookTemporal {
 </ul>
 </div>
 <div class="paragraph">
+<p>Every update moves the version forward, whether it is a partial update or one of <code>update</code>, <code>updateAll</code>, <code>save</code> and <code>saveAll</code>. If the clock repeats a value or has moved backwards, Nitrite advances the stored version by the smallest step it can store instead, one nanosecond or one day for a <code>LocalDate</code>. A <code>LocalTime</code> version starts again at midnight.</p>
+</div>
+<div class="paragraph">
 <p>For temporal versions, the repository methods accept <code>Instant</code> (or other temporal type) instead of <code>Long</code>:</p>
 </div>
 <div class="listingblock multi-language-sample">
@@ -5326,10 +5341,10 @@ class VersionedBookTemporal {
 public interface VersionedBookTemporalRepository extends CrudRepository&lt;VersionedBookTemporal, String&gt; {
 
     // Partial update with version check
-    void updateTitle(@Id String id, String title, Instant version);
+    void updateTitle(@Id String id, String title, @Version Instant version);
 
     // Partial delete with version check
-    void delete(@Id String id, Instant version);
+    void delete(@Id String id, @Version Instant version);
 }</code></pre>
 </div>
 </div>
@@ -5339,10 +5354,10 @@ public interface VersionedBookTemporalRepository extends CrudRepository&lt;Versi
 interface VersionedBookTemporalRepository : CrudRepository&lt;VersionedBookTemporal, String&gt; {
 
     // Partial update with version check
-    fun updateTitle(@Id id: String, title: String, version: Instant?)
+    fun updateTitle(@Id id: String, title: String, @Version version: Instant?)
 
     // Partial delete with version check
-    fun delete(@Id id: String, version: Instant?)
+    fun delete(@Id id: String, @Version version: Instant?)
 }</code></pre>
 </div>
 </div>
@@ -5352,10 +5367,10 @@ interface VersionedBookTemporalRepository : CrudRepository&lt;VersionedBookTempo
 interface VersionedBookTemporalRepository extends CrudRepository&lt;VersionedBookTemporal, String&gt; {
 
     // Partial update with version check
-    void updateTitle(@Id String id, String title, Instant version)
+    void updateTitle(@Id String id, String title, @Version Instant version)
 
     // Partial delete with version check
-    void delete(@Id String id, Instant version)
+    void delete(@Id String id, @Version Instant version)
 }</code></pre>
 </div>
 </div>
@@ -7261,10 +7276,10 @@ class IntersectsExample {
 <p>Spatial indexes are automatically created for fields annotated with <code>@SpatialIndex</code></p>
 </li>
 <li>
-<p>The <code>$near</code> filter uses planar distance calculations (not geodesic/spherical)</p>
+<p>The distance of the <code>$near</code> filter is in meters when the center is a valid longitude and latitude. Nitrite converts it to a radius in degrees, so the matched area is approximate, and it reaches further than the distance in some directions away from the equator</p>
 </li>
 <li>
-<p>For geographic applications, consider the coordinate system and distance units carefully</p>
+<p>For a center outside the longitude and latitude ranges, the distance is in the units of the coordinates and is planar</p>
 </li>
 </ul>
 </div>

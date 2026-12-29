@@ -374,7 +374,8 @@ and performs the removal against the underlying Nitrite collection.</div>
 <div class="block">Executes a count query to determine the number of matching documents.
 This operation bypasses normal result projection and mapping entirely to efficiently size
 the query result directly from the Nitrite cursor. It natively supports <code>COUNT_DISTINCT</code>
-by resolving a nested <code>$group</code> stage if present in the translated JSON string.</div>
+by resolving a nested <code>$group</code> stage if present in the translated JSON string.
+A distinct projection counts its distinct rows, so that the total of a page matches its content.</div>
 <dl class="notes">
 <dt>Parameters:</dt>
 <dd><code>nq</code> - the compiled Nitrite prepared query holding the exact filter</dd>

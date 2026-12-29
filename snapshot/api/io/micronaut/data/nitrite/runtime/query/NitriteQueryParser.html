@@ -71,6 +71,7 @@ loadScripts(document, 'script');</script>
 <li><a href="#extractProjectionFields(java.lang.String)" tabindex="0">extractProjectionFields(String)</a></li>
 <li><a href="#extractProjectionFields(java.lang.Object)" tabindex="0">extractProjectionFields(Object)</a></li>
 <li><a href="#extractProjectionFields(java.util.Map)" tabindex="0">extractProjectionFields(Map)</a></li>
+<li><a href="#isDistinctProjection(java.lang.String)" tabindex="0">isDistinctProjection(String)</a></li>
 <li><a href="#hasProjection(java.lang.String)" tabindex="0">hasProjection(String)</a></li>
 <li><a href="#parseStoredQuery(io.micronaut.data.model.runtime.StoredQuery)" tabindex="0">parseStoredQuery(StoredQuery)</a></li>
 </ol>
@@ -185,14 +186,19 @@ that uses <code>$project</code> syntax, bypassing the JSON parse step.</div>
 <div class="col-last odd-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab4">
 <div class="block">Check if a JSON query uses <code>$project</code> syntax.</div>
 </div>
-<div class="col-first even-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab4"><code>@Nullable <a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/lang/Object.html" title="class or interface in java.lang" class="external-link">Object</a></code></div>
-<div class="col-second even-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab4"><code><a href="#parseJson(java.lang.String)" class="member-name-link">parseJson</a><wbr>(@Nullable <a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/lang/String.html" title="class or interface in java.lang" class="external-link">String</a>&nbsp;jsonStr)</code></div>
+<div class="col-first even-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab4"><code>boolean</code></div>
+<div class="col-second even-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab4"><code><a href="#isDistinctProjection(java.lang.String)" class="member-name-link">isDistinctProjection</a><wbr>(@Nullable <a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/lang/String.html" title="class or interface in java.lang" class="external-link">String</a>&nbsp;jsonQuery)</code></div>
 <div class="col-last even-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab4">
+<div class="block">Check if a JSON query asks for the distinct values of its projection.</div>
+</div>
+<div class="col-first odd-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab4"><code>@Nullable <a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/lang/Object.html" title="class or interface in java.lang" class="external-link">Object</a></code></div>
+<div class="col-second odd-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab4"><code><a href="#parseJson(java.lang.String)" class="member-name-link">parseJson</a><wbr>(@Nullable <a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/lang/String.html" title="class or interface in java.lang" class="external-link">String</a>&nbsp;jsonStr)</code></div>
+<div class="col-last odd-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab4">
 <div class="block">Parse a JSON query string into a Map/List structure.</div>
 </div>
-<div class="col-first odd-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab4"><code><a href="NitriteQueryParser.ParsedJsonQuery.html" title="class in io.micronaut.data.nitrite.runtime.query">NitriteQueryParser.ParsedJsonQuery</a></code></div>
-<div class="col-second odd-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab4"><code><a href="#parseStoredQuery(io.micronaut.data.model.runtime.StoredQuery)" class="member-name-link">parseStoredQuery</a><wbr>(io.micronaut.data.model.runtime.StoredQuery&lt;?,<wbr>?&gt;&nbsp;storedQuery)</code></div>
-<div class="col-last odd-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab4">
+<div class="col-first even-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab4"><code><a href="NitriteQueryParser.ParsedJsonQuery.html" title="class in io.micronaut.data.nitrite.runtime.query">NitriteQueryParser.ParsedJsonQuery</a></code></div>
+<div class="col-second even-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab4"><code><a href="#parseStoredQuery(io.micronaut.data.model.runtime.StoredQuery)" class="member-name-link">parseStoredQuery</a><wbr>(io.micronaut.data.model.runtime.StoredQuery&lt;?,<wbr>?&gt;&nbsp;storedQuery)</code></div>
+<div class="col-last even-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab4">
 <div class="block">Parses a stored query's JSON string and the optional <code>@Query(update=...)</code> annotation
 into filter and update maps.</div>
 </div>
@@ -378,6 +384,24 @@ path, which already has the map in hand and never serialized it to text.</div>
 <dd><code>projection</code> - the projection map</dd>
 <dt>Returns:</dt>
 <dd>projected field names, or an empty list if no projection is present</dd>
+</dl>
+</div>
+</section>
+</li>
+<li>
+<section class="detail" id="isDistinctProjection(java.lang.String)">
+<h3>isDistinctProjection</h3>
+<div class="horizontal-scroll">
+<div class="member-signature"><span class="modifiers">public</span>&nbsp;<span class="return-type">boolean</span>&nbsp;<span class="element-name">isDistinctProjection</span><wbr><span class="parameters">(@Nullable
+ @Nullable <a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/lang/String.html" title="class or interface in java.lang" class="external-link">String</a>&nbsp;jsonQuery)</span></div>
+<div class="block">Check if a JSON query asks for the distinct values of its projection.</div>
+<dl class="notes">
+<dt>Parameters:</dt>
+<dd><code>jsonQuery</code> - the JSON query string</dd>
+<dt>Returns:</dt>
+<dd>true if the projection is distinct</dd>
+<dt>Since:</dt>
+<dd>5.2.0</dd>
 </dl>
 </div>
 </section>

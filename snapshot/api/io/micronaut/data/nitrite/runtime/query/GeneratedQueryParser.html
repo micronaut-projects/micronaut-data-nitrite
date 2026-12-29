@@ -67,6 +67,7 @@ loadScripts(document, 'script');</script>
 <li><a href="#parseWhere(java.lang.String,io.micronaut.data.model.runtime.RuntimePersistentEntity,java.lang.Object%5B%5D)" tabindex="0">parseWhere(String, RuntimePersistentEntity, Object[])</a></li>
 <li><a href="#parseOrderBy(java.lang.String)" tabindex="0">parseOrderBy(String)</a></li>
 <li><a href="#parseProjectionFields(java.lang.String)" tabindex="0">parseProjectionFields(String)</a></li>
+<li><a href="#isDistinctProjection(java.lang.String)" tabindex="0">isDistinctProjection(String)</a></li>
 <li><a href="#isCountProjection(java.lang.String)" tabindex="0">isCountProjection(String)</a></li>
 <li><a href="#parseSet(java.lang.String,io.micronaut.data.model.runtime.RuntimePersistentEntity,java.lang.Object%5B%5D)" tabindex="0">parseSet(String, RuntimePersistentEntity, Object[])</a></li>
 <li><a href="#parseUpdate(java.lang.String,io.micronaut.data.model.runtime.RuntimePersistentEntity,java.lang.Object%5B%5D)" tabindex="0">parseUpdate(String, RuntimePersistentEntity, Object[])</a></li>
@@ -162,37 +163,42 @@ instead of silently matching or updating the wrong documents.</div>
 <div class="col-last even-row-color method-summary-table method-summary-table-tab1 method-summary-table-tab4">
 <div class="block">Whether a generated query selects a count rather than entity rows.</div>
 </div>
-<div class="col-first odd-row-color method-summary-table method-summary-table-tab1 method-summary-table-tab4"><code>static @Nullable io.micronaut.data.model.Sort</code></div>
-<div class="col-second odd-row-color method-summary-table method-summary-table-tab1 method-summary-table-tab4"><code><a href="#parseOrderBy(java.lang.String)" class="member-name-link">parseOrderBy</a><wbr>(<a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/lang/String.html" title="class or interface in java.lang" class="external-link">String</a>&nbsp;query)</code></div>
+<div class="col-first odd-row-color method-summary-table method-summary-table-tab1 method-summary-table-tab4"><code>static boolean</code></div>
+<div class="col-second odd-row-color method-summary-table method-summary-table-tab1 method-summary-table-tab4"><code><a href="#isDistinctProjection(java.lang.String)" class="member-name-link">isDistinctProjection</a><wbr>(<a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/lang/String.html" title="class or interface in java.lang" class="external-link">String</a>&nbsp;query)</code></div>
 <div class="col-last odd-row-color method-summary-table method-summary-table-tab1 method-summary-table-tab4">
+<div class="block">Whether a generated query selects distinct rows.</div>
+</div>
+<div class="col-first even-row-color method-summary-table method-summary-table-tab1 method-summary-table-tab4"><code>static @Nullable io.micronaut.data.model.Sort</code></div>
+<div class="col-second even-row-color method-summary-table method-summary-table-tab1 method-summary-table-tab4"><code><a href="#parseOrderBy(java.lang.String)" class="member-name-link">parseOrderBy</a><wbr>(<a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/lang/String.html" title="class or interface in java.lang" class="external-link">String</a>&nbsp;query)</code></div>
+<div class="col-last even-row-color method-summary-table method-summary-table-tab1 method-summary-table-tab4">
 <div class="block">Parses the <code>ORDER BY</code> clause of a generated query into a <code>Sort</code>, so a sorted
 derived finder orders its results even when its query was built as SQL rather than as a
 Nitrite JSON filter carrying a <code>$sort</code> key.</div>
 </div>
-<div class="col-first even-row-color method-summary-table method-summary-table-tab1 method-summary-table-tab4"><code>static <a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/util/List.html" title="class or interface in java.util" class="external-link">List</a><wbr>&lt;<a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/lang/String.html" title="class or interface in java.lang" class="external-link">String</a>&gt;</code></div>
-<div class="col-second even-row-color method-summary-table method-summary-table-tab1 method-summary-table-tab4"><code><a href="#parseProjectionFields(java.lang.String)" class="member-name-link">parseProjectionFields</a><wbr>(<a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/lang/String.html" title="class or interface in java.lang" class="external-link">String</a>&nbsp;query)</code></div>
-<div class="col-last even-row-color method-summary-table method-summary-table-tab1 method-summary-table-tab4">
+<div class="col-first odd-row-color method-summary-table method-summary-table-tab1 method-summary-table-tab4"><code>static <a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/util/List.html" title="class or interface in java.util" class="external-link">List</a><wbr>&lt;<a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/lang/String.html" title="class or interface in java.lang" class="external-link">String</a>&gt;</code></div>
+<div class="col-second odd-row-color method-summary-table method-summary-table-tab1 method-summary-table-tab4"><code><a href="#parseProjectionFields(java.lang.String)" class="member-name-link">parseProjectionFields</a><wbr>(<a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/lang/String.html" title="class or interface in java.lang" class="external-link">String</a>&nbsp;query)</code></div>
+<div class="col-last odd-row-color method-summary-table method-summary-table-tab1 method-summary-table-tab4">
 <div class="block">Parses the property fields selected by a generated SQL-shaped query.</div>
 </div>
-<div class="col-first odd-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab4"><code><a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/util/Map.html" title="class or interface in java.util" class="external-link">Map</a><wbr>&lt;<a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/lang/String.html" title="class or interface in java.lang" class="external-link">String</a>,<wbr><a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/lang/Object.html" title="class or interface in java.lang" class="external-link">Object</a>&gt;</code></div>
-<div class="col-second odd-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab4"><code><a href="#parseSet(java.lang.String,io.micronaut.data.model.runtime.RuntimePersistentEntity,java.lang.Object%5B%5D)" class="member-name-link">parseSet</a><wbr>(<a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/lang/String.html" title="class or interface in java.lang" class="external-link">String</a>&nbsp;query,
- io.micronaut.data.model.runtime.RuntimePersistentEntity&lt;?&gt;&nbsp;entity,
- <a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/lang/Object.html" title="class or interface in java.lang" class="external-link">Object</a>[]&nbsp;params)</code></div>
-<div class="col-last odd-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab4">
-<div class="block">Parses the <code>SET</code> clause of a generated update.</div>
-</div>
 <div class="col-first even-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab4"><code><a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/util/Map.html" title="class or interface in java.util" class="external-link">Map</a><wbr>&lt;<a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/lang/String.html" title="class or interface in java.lang" class="external-link">String</a>,<wbr><a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/lang/Object.html" title="class or interface in java.lang" class="external-link">Object</a>&gt;</code></div>
-<div class="col-second even-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab4"><code><a href="#parseUpdate(java.lang.String,io.micronaut.data.model.runtime.RuntimePersistentEntity,java.lang.Object%5B%5D)" class="member-name-link">parseUpdate</a><wbr>(<a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/lang/String.html" title="class or interface in java.lang" class="external-link">String</a>&nbsp;query,
+<div class="col-second even-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab4"><code><a href="#parseSet(java.lang.String,io.micronaut.data.model.runtime.RuntimePersistentEntity,java.lang.Object%5B%5D)" class="member-name-link">parseSet</a><wbr>(<a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/lang/String.html" title="class or interface in java.lang" class="external-link">String</a>&nbsp;query,
  io.micronaut.data.model.runtime.RuntimePersistentEntity&lt;?&gt;&nbsp;entity,
  <a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/lang/Object.html" title="class or interface in java.lang" class="external-link">Object</a>[]&nbsp;params)</code></div>
 <div class="col-last even-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab4">
-<div class="block">Parses a generated update into the update operators understood by the Nitrite executor.</div>
+<div class="block">Parses the <code>SET</code> clause of a generated update.</div>
 </div>
-<div class="col-first odd-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab4"><code>@Nullable org.dizitart.no2.filters.Filter</code></div>
-<div class="col-second odd-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab4"><code><a href="#parseWhere(java.lang.String,io.micronaut.data.model.runtime.RuntimePersistentEntity,java.lang.Object%5B%5D)" class="member-name-link">parseWhere</a><wbr>(<a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/lang/String.html" title="class or interface in java.lang" class="external-link">String</a>&nbsp;query,
+<div class="col-first odd-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab4"><code><a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/util/Map.html" title="class or interface in java.util" class="external-link">Map</a><wbr>&lt;<a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/lang/String.html" title="class or interface in java.lang" class="external-link">String</a>,<wbr><a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/lang/Object.html" title="class or interface in java.lang" class="external-link">Object</a>&gt;</code></div>
+<div class="col-second odd-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab4"><code><a href="#parseUpdate(java.lang.String,io.micronaut.data.model.runtime.RuntimePersistentEntity,java.lang.Object%5B%5D)" class="member-name-link">parseUpdate</a><wbr>(<a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/lang/String.html" title="class or interface in java.lang" class="external-link">String</a>&nbsp;query,
  io.micronaut.data.model.runtime.RuntimePersistentEntity&lt;?&gt;&nbsp;entity,
  <a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/lang/Object.html" title="class or interface in java.lang" class="external-link">Object</a>[]&nbsp;params)</code></div>
 <div class="col-last odd-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab4">
+<div class="block">Parses a generated update into the update operators understood by the Nitrite executor.</div>
+</div>
+<div class="col-first even-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab4"><code>@Nullable org.dizitart.no2.filters.Filter</code></div>
+<div class="col-second even-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab4"><code><a href="#parseWhere(java.lang.String,io.micronaut.data.model.runtime.RuntimePersistentEntity,java.lang.Object%5B%5D)" class="member-name-link">parseWhere</a><wbr>(<a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/lang/String.html" title="class or interface in java.lang" class="external-link">String</a>&nbsp;query,
+ io.micronaut.data.model.runtime.RuntimePersistentEntity&lt;?&gt;&nbsp;entity,
+ <a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/lang/Object.html" title="class or interface in java.lang" class="external-link">Object</a>[]&nbsp;params)</code></div>
+<div class="col-last even-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab4">
 <div class="block">Parses the <code>WHERE</code> clause of a generated query.</div>
 </div>
 </div>
@@ -304,6 +310,23 @@ against the entity when it builds the find options.</div>
 <dd><code>query</code> - the full query string</dd>
 <dt>Returns:</dt>
 <dd>selected property fields, or an empty list for an entity/count/constant selection</dd>
+</dl>
+</div>
+</section>
+</li>
+<li>
+<section class="detail" id="isDistinctProjection(java.lang.String)">
+<h3>isDistinctProjection</h3>
+<div class="horizontal-scroll">
+<div class="member-signature"><span class="modifiers">public static</span>&nbsp;<span class="return-type">boolean</span>&nbsp;<span class="element-name">isDistinctProjection</span><wbr><span class="parameters">(<a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/lang/String.html" title="class or interface in java.lang" class="external-link">String</a>&nbsp;query)</span></div>
+<div class="block">Whether a generated query selects distinct rows.</div>
+<dl class="notes">
+<dt>Parameters:</dt>
+<dd><code>query</code> - the full query string</dd>
+<dt>Returns:</dt>
+<dd>true for a <code>SELECT DISTINCT</code> query</dd>
+<dt>Since:</dt>
+<dd>5.2.0</dd>
 </dl>
 </div>
 </section>

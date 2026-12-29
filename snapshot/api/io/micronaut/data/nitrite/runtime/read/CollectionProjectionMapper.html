@@ -66,6 +66,8 @@ loadScripts(document, 'script');</script>
 <li><a href="#mapDocument(org.dizitart.no2.collection.Document,java.util.List,io.micronaut.data.model.runtime.RuntimePersistentEntity,java.lang.Class,boolean)" tabindex="0">mapDocument(Document, List, RuntimePersistentEntity, Class, boolean)</a></li>
 <li><a href="#mapDocument(org.dizitart.no2.collection.Document,java.util.List,java.util.List,io.micronaut.data.model.runtime.RuntimePersistentEntity,java.lang.Class,boolean)" tabindex="0">mapDocument(Document, List, List, RuntimePersistentEntity, Class, boolean)</a></li>
 <li><a href="#mapDocument(org.dizitart.no2.collection.Document,java.util.List,java.util.List,java.util.List,io.micronaut.data.model.runtime.RuntimePersistentEntity,java.lang.Class,boolean)" tabindex="0">mapDocument(Document, List, List, List, RuntimePersistentEntity, Class, boolean)</a></li>
+<li><a href="#distinct(java.lang.Iterable,java.util.List,io.micronaut.data.model.runtime.RuntimePersistentEntity,java.lang.Class,boolean)" tabindex="0">distinct(Iterable, List, RuntimePersistentEntity, Class, boolean)</a></li>
+<li><a href="#window(java.util.stream.Stream,long,long)" tabindex="0">window(Stream, long, long)</a></li>
 </ol>
 </li>
 </ol>
@@ -115,50 +117,67 @@ Handles single-field, multi-field, and DTO projections from document cursors.</d
 <section class="method-summary" id="method-summary">
 <h2>Method Summary</h2>
 <div id="method-summary-table">
-<div class="table-tabs" role="tablist" aria-orientation="horizontal"><button id="method-summary-table-tab0" role="tab" aria-selected="true" aria-controls="method-summary-table.tabpanel" tabindex="0" onkeydown="switchTab(event)" onclick="show('method-summary-table', 'method-summary-table', 3)" class="active-table-tab">All Methods</button><button id="method-summary-table-tab2" role="tab" aria-selected="false" aria-controls="method-summary-table.tabpanel" tabindex="-1" onkeydown="switchTab(event)" onclick="show('method-summary-table', 'method-summary-table-tab2', 3)" class="table-tab">Instance Methods</button><button id="method-summary-table-tab4" role="tab" aria-selected="false" aria-controls="method-summary-table.tabpanel" tabindex="-1" onkeydown="switchTab(event)" onclick="show('method-summary-table', 'method-summary-table-tab4', 3)" class="table-tab">Concrete Methods</button></div>
+<div class="table-tabs" role="tablist" aria-orientation="horizontal"><button id="method-summary-table-tab0" role="tab" aria-selected="true" aria-controls="method-summary-table.tabpanel" tabindex="0" onkeydown="switchTab(event)" onclick="show('method-summary-table', 'method-summary-table', 3)" class="active-table-tab">All Methods</button><button id="method-summary-table-tab1" role="tab" aria-selected="false" aria-controls="method-summary-table.tabpanel" tabindex="-1" onkeydown="switchTab(event)" onclick="show('method-summary-table', 'method-summary-table-tab1', 3)" class="table-tab">Static Methods</button><button id="method-summary-table-tab2" role="tab" aria-selected="false" aria-controls="method-summary-table.tabpanel" tabindex="-1" onkeydown="switchTab(event)" onclick="show('method-summary-table', 'method-summary-table-tab2', 3)" class="table-tab">Instance Methods</button><button id="method-summary-table-tab4" role="tab" aria-selected="false" aria-controls="method-summary-table.tabpanel" tabindex="-1" onkeydown="switchTab(event)" onclick="show('method-summary-table', 'method-summary-table-tab4', 3)" class="table-tab">Concrete Methods</button></div>
 <div id="method-summary-table.tabpanel" role="tabpanel" aria-labelledby="method-summary-table-tab0">
 <div class="summary-table three-column-summary">
 <div class="table-header col-first">Modifier and Type</div>
 <div class="table-header col-second">Method</div>
 <div class="table-header col-last">Description</div>
-<div class="col-first even-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab4"><code>&lt;R&gt;&nbsp;R</code></div>
-<div class="col-second even-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab4"><code><a href="#mapDocument(org.dizitart.no2.collection.Document,java.util.List,io.micronaut.data.model.runtime.RuntimePersistentEntity,java.lang.Class,boolean)" class="member-name-link">mapDocument</a><wbr>(@Nullable org.dizitart.no2.collection.Document&nbsp;doc,
+<div class="col-first even-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab4"><code><a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/util/stream/Stream.html" title="class or interface in java.util.stream" class="external-link">Stream</a><wbr>&lt;org.dizitart.no2.collection.Document&gt;</code></div>
+<div class="col-second even-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab4"><code><a href="#distinct(java.lang.Iterable,java.util.List,io.micronaut.data.model.runtime.RuntimePersistentEntity,java.lang.Class,boolean)" class="member-name-link">distinct</a><wbr>(<a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/lang/Iterable.html" title="class or interface in java.lang" class="external-link">Iterable</a>&lt;org.dizitart.no2.collection.Document&gt;&nbsp;documents,
+ <a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/util/List.html" title="class or interface in java.util" class="external-link">List</a>&lt;<a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/lang/String.html" title="class or interface in java.lang" class="external-link">String</a>&gt;&nbsp;fields,
+ @Nullable io.micronaut.data.model.runtime.RuntimePersistentEntity&lt;?&gt;&nbsp;entity,
+ <a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/lang/Class.html" title="class or interface in java.lang" class="external-link">Class</a>&lt;?&gt;&nbsp;resultType,
+ boolean&nbsp;isDto)</code></div>
+<div class="col-last even-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab4">
+<div class="block">Keeps the first document of each combination of projected values, lazily, so that a caller
+applying a row window reads no further than it needs.</div>
+</div>
+<div class="col-first odd-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab4"><code>&lt;R&gt;&nbsp;R</code></div>
+<div class="col-second odd-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab4"><code><a href="#mapDocument(org.dizitart.no2.collection.Document,java.util.List,io.micronaut.data.model.runtime.RuntimePersistentEntity,java.lang.Class,boolean)" class="member-name-link">mapDocument</a><wbr>(@Nullable org.dizitart.no2.collection.Document&nbsp;doc,
  <a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/util/List.html" title="class or interface in java.util" class="external-link">List</a>&lt;<a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/lang/String.html" title="class or interface in java.lang" class="external-link">String</a>&gt;&nbsp;fields,
  @Nullable io.micronaut.data.model.runtime.RuntimePersistentEntity&lt;?&gt;&nbsp;entity,
  <a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/lang/Class.html" title="class or interface in java.lang" class="external-link">Class</a>&lt;R&gt;&nbsp;resultType,
  boolean&nbsp;isDto)</code></div>
-<div class="col-last even-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab4">
+<div class="col-last odd-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab4">
 <div class="block">Map a single document to a projected result.</div>
 </div>
-<div class="col-first odd-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab4"><code>&lt;R&gt;&nbsp;R</code></div>
-<div class="col-second odd-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab4"><code><a href="#mapDocument(org.dizitart.no2.collection.Document,java.util.List,java.util.List,io.micronaut.data.model.runtime.RuntimePersistentEntity,java.lang.Class,boolean)" class="member-name-link">mapDocument</a><wbr>(@Nullable org.dizitart.no2.collection.Document&nbsp;doc,
+<div class="col-first even-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab4"><code>&lt;R&gt;&nbsp;R</code></div>
+<div class="col-second even-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab4"><code><a href="#mapDocument(org.dizitart.no2.collection.Document,java.util.List,java.util.List,io.micronaut.data.model.runtime.RuntimePersistentEntity,java.lang.Class,boolean)" class="member-name-link">mapDocument</a><wbr>(@Nullable org.dizitart.no2.collection.Document&nbsp;doc,
  <a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/util/List.html" title="class or interface in java.util" class="external-link">List</a>&lt;<a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/lang/String.html" title="class or interface in java.lang" class="external-link">String</a>&gt;&nbsp;fields,
  <a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/util/List.html" title="class or interface in java.util" class="external-link">List</a>&lt;<a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/lang/String.html" title="class or interface in java.lang" class="external-link">String</a>&gt;&nbsp;selectionAliases,
  @Nullable io.micronaut.data.model.runtime.RuntimePersistentEntity&lt;?&gt;&nbsp;entity,
  <a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/lang/Class.html" title="class or interface in java.lang" class="external-link">Class</a>&lt;R&gt;&nbsp;resultType,
  boolean&nbsp;isDto)</code></div>
-<div class="col-last odd-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab4">
+<div class="col-last even-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab4">
 <div class="block">Maps a document to the projected result type, resolving a tuple by selection alias.</div>
 </div>
-<div class="col-first even-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab4"><code>&lt;R&gt;&nbsp;R</code></div>
-<div class="col-second even-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab4"><code><a href="#mapDocument(org.dizitart.no2.collection.Document,java.util.List,java.util.List,java.util.List,io.micronaut.data.model.runtime.RuntimePersistentEntity,java.lang.Class,boolean)" class="member-name-link">mapDocument</a><wbr>(@Nullable org.dizitart.no2.collection.Document&nbsp;doc,
+<div class="col-first odd-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab4"><code>&lt;R&gt;&nbsp;R</code></div>
+<div class="col-second odd-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab4"><code><a href="#mapDocument(org.dizitart.no2.collection.Document,java.util.List,java.util.List,java.util.List,io.micronaut.data.model.runtime.RuntimePersistentEntity,java.lang.Class,boolean)" class="member-name-link">mapDocument</a><wbr>(@Nullable org.dizitart.no2.collection.Document&nbsp;doc,
  <a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/util/List.html" title="class or interface in java.util" class="external-link">List</a>&lt;<a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/lang/String.html" title="class or interface in java.lang" class="external-link">String</a>&gt;&nbsp;fields,
  <a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/util/List.html" title="class or interface in java.util" class="external-link">List</a>&lt;<a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/lang/String.html" title="class or interface in java.lang" class="external-link">String</a>&gt;&nbsp;selectionAliases,
  <a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/util/List.html" title="class or interface in java.util" class="external-link">List</a>&lt;<a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/lang/Class.html" title="class or interface in java.lang" class="external-link">Class</a>&lt;?&gt;&gt;&nbsp;selectionJavaTypes,
  @Nullable io.micronaut.data.model.runtime.RuntimePersistentEntity&lt;?&gt;&nbsp;entity,
  <a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/lang/Class.html" title="class or interface in java.lang" class="external-link">Class</a>&lt;R&gt;&nbsp;resultType,
  boolean&nbsp;isDto)</code></div>
-<div class="col-last even-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab4">
+<div class="col-last odd-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab4">
 <div class="block">Maps a document to the projected result type, resolving tuple aliases and declared element types.</div>
 </div>
-<div class="col-first odd-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab4"><code>&lt;R&gt;&nbsp;<a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/util/List.html" title="class or interface in java.util" class="external-link">List</a><wbr>&lt;R&gt;</code></div>
-<div class="col-second odd-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab4"><code><a href="#mapResults(org.dizitart.no2.common.RecordStream,java.util.List,io.micronaut.data.model.runtime.RuntimePersistentEntity,java.lang.Class,boolean)" class="member-name-link">mapResults</a><wbr>(org.dizitart.no2.common.RecordStream&lt;org.dizitart.no2.collection.Document&gt;&nbsp;cursor,
+<div class="col-first even-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab4"><code>&lt;R&gt;&nbsp;<a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/util/List.html" title="class or interface in java.util" class="external-link">List</a><wbr>&lt;R&gt;</code></div>
+<div class="col-second even-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab4"><code><a href="#mapResults(org.dizitart.no2.common.RecordStream,java.util.List,io.micronaut.data.model.runtime.RuntimePersistentEntity,java.lang.Class,boolean)" class="member-name-link">mapResults</a><wbr>(org.dizitart.no2.common.RecordStream&lt;org.dizitart.no2.collection.Document&gt;&nbsp;cursor,
  <a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/util/List.html" title="class or interface in java.util" class="external-link">List</a>&lt;<a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/lang/String.html" title="class or interface in java.lang" class="external-link">String</a>&gt;&nbsp;fields,
  @Nullable io.micronaut.data.model.runtime.RuntimePersistentEntity&lt;?&gt;&nbsp;entity,
  <a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/lang/Class.html" title="class or interface in java.lang" class="external-link">Class</a>&lt;R&gt;&nbsp;resultType,
  boolean&nbsp;isDto)</code></div>
-<div class="col-last odd-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab4">
+<div class="col-last even-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab4">
 <div class="block">Extract projected results from a cursor.</div>
+</div>
+<div class="col-first odd-row-color method-summary-table method-summary-table-tab1 method-summary-table-tab4"><code>static <a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/util/List.html" title="class or interface in java.util" class="external-link">List</a><wbr>&lt;org.dizitart.no2.collection.Document&gt;</code></div>
+<div class="col-second odd-row-color method-summary-table method-summary-table-tab1 method-summary-table-tab4"><code><a href="#window(java.util.stream.Stream,long,long)" class="member-name-link">window</a><wbr>(<a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/util/stream/Stream.html" title="class or interface in java.util.stream" class="external-link">Stream</a>&lt;org.dizitart.no2.collection.Document&gt;&nbsp;documents,
+ long&nbsp;offset,
+ long&nbsp;limit)</code></div>
+<div class="col-last odd-row-color method-summary-table method-summary-table-tab1 method-summary-table-tab4">
+<div class="block">Applies a row window to distinct documents.</div>
 </div>
 </div>
 </div>
@@ -312,6 +331,57 @@ Handles single-field, multi-field, and DTO projections from document cursors.</d
 <dd><code>isDto</code> - whether this is a DTO projection</dd>
 <dt>Returns:</dt>
 <dd>the mapped result, or null if not applicable</dd>
+</dl>
+</div>
+</section>
+</li>
+<li>
+<section class="detail" id="distinct(java.lang.Iterable,java.util.List,io.micronaut.data.model.runtime.RuntimePersistentEntity,java.lang.Class,boolean)">
+<h3>distinct</h3>
+<div class="horizontal-scroll">
+<div class="member-signature"><span class="modifiers">public</span>&nbsp;<span class="return-type"><a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/util/stream/Stream.html" title="class or interface in java.util.stream" class="external-link">Stream</a>&lt;org.dizitart.no2.collection.Document&gt;</span>&nbsp;<span class="element-name">distinct</span><wbr><span class="parameters">(<a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/lang/Iterable.html" title="class or interface in java.lang" class="external-link">Iterable</a>&lt;org.dizitart.no2.collection.Document&gt;&nbsp;documents,
+ <a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/util/List.html" title="class or interface in java.util" class="external-link">List</a>&lt;<a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/lang/String.html" title="class or interface in java.lang" class="external-link">String</a>&gt;&nbsp;fields,
+ @Nullable
+ @Nullable io.micronaut.data.model.runtime.RuntimePersistentEntity&lt;?&gt;&nbsp;entity,
+ <a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/lang/Class.html" title="class or interface in java.lang" class="external-link">Class</a>&lt;?&gt;&nbsp;resultType,
+ boolean&nbsp;isDto)</span></div>
+<div class="block">Keeps the first document of each combination of projected values, lazily, so that a caller
+applying a row window reads no further than it needs.
+
+<p>A single projected value that is null is left out, as it is when results are mapped;
+otherwise a page would hold fewer rows than were counted for it.</div>
+<dl class="notes">
+<dt>Parameters:</dt>
+<dd><code>documents</code> - the documents, already in their final order</dd>
+<dd><code>fields</code> - the projected field names</dd>
+<dd><code>entity</code> - the entity metadata</dd>
+<dd><code>resultType</code> - the result type the documents are mapped to</dd>
+<dd><code>isDto</code> - whether this is a DTO projection</dd>
+<dt>Returns:</dt>
+<dd>the documents to map</dd>
+<dt>Since:</dt>
+<dd>5.2.0</dd>
+</dl>
+</div>
+</section>
+</li>
+<li>
+<section class="detail" id="window(java.util.stream.Stream,long,long)">
+<h3>window</h3>
+<div class="horizontal-scroll">
+<div class="member-signature"><span class="modifiers">public static</span>&nbsp;<span class="return-type"><a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/util/List.html" title="class or interface in java.util" class="external-link">List</a>&lt;org.dizitart.no2.collection.Document&gt;</span>&nbsp;<span class="element-name">window</span><wbr><span class="parameters">(<a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/util/stream/Stream.html" title="class or interface in java.util.stream" class="external-link">Stream</a>&lt;org.dizitart.no2.collection.Document&gt;&nbsp;documents,
+ long&nbsp;offset,
+ long&nbsp;limit)</span></div>
+<div class="block">Applies a row window to distinct documents.</div>
+<dl class="notes">
+<dt>Parameters:</dt>
+<dd><code>documents</code> - the distinct documents</dd>
+<dd><code>offset</code> - the number of rows to skip</dd>
+<dd><code>limit</code> - the greatest number of rows to return, or a negative number for no limit</dd>
+<dt>Returns:</dt>
+<dd>the documents in the window</dd>
+<dt>Since:</dt>
+<dd>5.2.0</dd>
 </dl>
 </div>
 </section>
