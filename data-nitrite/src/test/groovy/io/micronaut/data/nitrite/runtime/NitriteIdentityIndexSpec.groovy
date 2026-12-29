@@ -6,7 +6,7 @@ import io.micronaut.data.nitrite.repository.CityRepository
 import org.dizitart.no2.Nitrite
 import io.micronaut.data.model.runtime.RuntimeEntityRegistry
 import io.micronaut.data.nitrite.conf.NitriteConfiguration
-import io.micronaut.data.nitrite.transaction.NitriteTransactionHolder
+import io.micronaut.data.nitrite.transaction.DefaultNitriteTransactionOperations
 import org.dizitart.no2.collection.NitriteCollection
 import org.dizitart.no2.index.IndexOptions
 import org.dizitart.no2.index.IndexType
@@ -36,7 +36,7 @@ class NitriteIdentityIndexSpec extends Specification {
         ] as NitriteCollection
         def registry = new NitriteCollectionRegistry(
                 [getCollection: { String name -> collection }] as Nitrite,
-                context.getBean(NitriteTransactionHolder),
+                context.getBean(DefaultNitriteTransactionOperations),
                 context.getBean(NitriteConfiguration),
                 { Class<?> type -> context.getBean(RuntimeEntityRegistry).getEntity(type) } as Function)
 

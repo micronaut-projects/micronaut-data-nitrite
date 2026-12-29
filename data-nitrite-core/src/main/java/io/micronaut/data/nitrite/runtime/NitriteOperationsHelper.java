@@ -19,6 +19,7 @@ import io.micronaut.core.annotation.Internal;
 import io.micronaut.core.annotation.Nullable;
 import io.micronaut.core.beans.BeanProperty;
 import io.micronaut.data.model.Sort;
+import io.micronaut.data.model.runtime.RuntimePersistentProperty;
 import io.micronaut.data.nitrite.model.query.builder.NitriteSortKey;
 import org.dizitart.no2.collection.Document;
 import org.dizitart.no2.collection.NitriteCollection;
@@ -26,6 +27,7 @@ import org.dizitart.no2.filters.Filter;
 
 import java.util.List;
 import java.util.Map;
+import java.util.function.Supplier;
 
 /**
  * Interface for callbacks to DefaultNitriteRepositoryOperations.
@@ -41,6 +43,24 @@ public interface NitriteOperationsHelper {
      * @since 5.2.0
      */
     void checkWritable();
+
+    /**
+     * Executes a write under the active transaction's write guard, if present.
+     *
+     * @param write the operation to execute
+     * @param <T> the result type
+     * @return the write result
+     */
+    <T> T executeWrite(Supplier<T> write);
+
+    /**
+     * Limits a transactional delete-all to documents found at execution time.
+     *
+     * @param collection the target collection
+     * @param filter the requested deletion filter
+     * @return the filter to pass to Nitrite
+     */
+    Filter resolveDeleteFilter(NitriteCollection collection, Filter filter);
 
     /**
      * Gets the Nitrite collection for the specified type.
@@ -78,6 +98,16 @@ public interface NitriteOperationsHelper {
      * @return the converted value
      */
     @Nullable Object toFilterValue(@Nullable Object value);
+
+    /**
+     * Computes the value of an auto-populated property.
+     *
+     * @param property the property
+     * @param previousValue the value the property had, if known
+     * @return the value to store
+     * @since 5.2.0
+     */
+    @Nullable Object autoPopulate(RuntimePersistentProperty<?> property, @Nullable Object previousValue);
 
     /**
      * Logs an insert operation.

@@ -46,8 +46,7 @@ class BookRepositoryAdvancedTest(bookRepository: BookRepository, authorRepositor
   def testTitleProjection(): Unit =
     save("Book A", "Book A", "Book B")
 
-    // Nitrite does not remove the duplicates
-    assertEquals(List("Book A", "Book A", "Book B"), bookRepository.findDistinctTitle().sorted)
+    assertEquals(List("Book A", "Book B"), bookRepository.findDistinctTitle().sorted)
 
   @Test
   def testCountByAssociation(): Unit =

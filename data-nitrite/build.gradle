@@ -85,6 +85,7 @@ dependencies {
     testImplementation mn.micronaut.inject.groovy
     testImplementation mn.micronaut.inject.java.test
     testImplementation mnTest.micronaut.test.spock
+    testImplementation mnTest.junit.jupiter.api
 
     // Optional dependency tests - ROCKSDB adapter (only for rocksDbPresentTest source set)
     rocksDbPresentTestRuntimeOnly platform(libs.boms.nitrite)

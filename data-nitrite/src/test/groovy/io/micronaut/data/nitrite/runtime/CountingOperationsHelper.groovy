@@ -1,11 +1,14 @@
 package io.micronaut.data.nitrite.runtime
 
 import io.micronaut.core.beans.BeanProperty
+import io.micronaut.data.model.runtime.RuntimePersistentProperty
 import io.micronaut.data.model.Sort
 import io.micronaut.data.nitrite.model.query.builder.NitriteSortKey
 import org.dizitart.no2.collection.Document
 import org.dizitart.no2.collection.NitriteCollection
 import org.dizitart.no2.filters.Filter
+
+import java.util.function.Supplier
 
 /**
  * Test double for {@link NitriteOperationsHelper} that serves pre-registered collections and
@@ -17,6 +20,16 @@ class CountingOperationsHelper implements NitriteOperationsHelper {
     @Override
     void checkWritable() {
         // This helper uses standalone collections without transaction management.
+    }
+
+    @Override
+    def <T> T executeWrite(Supplier<T> write) {
+        write.get()
+    }
+
+    @Override
+    Filter resolveDeleteFilter(NitriteCollection collection, Filter filter) {
+        filter
     }
 
     private final Map<Class<?>, NitriteCollection> collections = [:]
@@ -85,5 +98,10 @@ class CountingOperationsHelper implements NitriteOperationsHelper {
 
     @Override
     void logDelete(String collection, Filter filter) {
+    }
+
+    @Override
+    Object autoPopulate(RuntimePersistentProperty<?> property, Object previousValue) {
+        throw new UnsupportedOperationException()
     }
 }

@@ -1,10 +1,13 @@
 package example;
 
 import io.micronaut.context.annotation.Primary;
+import io.micronaut.core.propagation.PropagatedContext;
 import io.micronaut.transaction.TransactionDefinition;
 import io.micronaut.transaction.TransactionOperations;
 import io.micronaut.transaction.annotation.Transactional;
 import jakarta.inject.Singleton;
+
+import java.util.concurrent.CompletableFuture;
 
 /**
  * Demonstrates transactional usage for Nitrite repositories.
@@ -39,6 +42,16 @@ public class TransactionService {
     });
   }
   // end::transaction-manual-rollback[]
+
+  // tag::transaction-other-thread[]
+  @Transactional
+  public void saveOnAnotherThread(String title) {
+    Runnable task = PropagatedContext.wrapCurrent(() -> { // <1>
+      bookRepository.save(new Book(title));
+    });
+    CompletableFuture.runAsync(task).join(); // <2>
+  }
+  // end::transaction-other-thread[]
 
   @Transactional(propagation = TransactionDefinition.Propagation.NOT_SUPPORTED)
   public void logWithoutTransaction(String title) {

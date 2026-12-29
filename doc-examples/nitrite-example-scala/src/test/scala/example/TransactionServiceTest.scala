@@ -27,6 +27,12 @@ class TransactionServiceTest(transactionService: TransactionService, bookReposit
     assertEquals(Nil, titles)
 
   @Test
+  def testSaveOnAnotherThread(): Unit =
+    transactionService.saveOnAnotherThread("Book from another thread")
+
+    assertEquals(List("Book from another thread"), titles)
+
+  @Test
   def testNonTransactionalOperation(): Unit =
     transactionService.logWithoutTransaction("Non-transactional Book")
 

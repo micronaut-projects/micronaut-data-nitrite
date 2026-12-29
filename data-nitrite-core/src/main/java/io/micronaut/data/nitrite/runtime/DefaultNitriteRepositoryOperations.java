@@ -103,6 +103,7 @@ import java.util.Optional;
 import java.util.UUID;
 import java.util.concurrent.atomic.AtomicLong;
 import java.util.function.Predicate;
+import java.util.function.Supplier;
 import java.util.stream.Stream;
 import java.util.stream.StreamSupport;
 
@@ -175,7 +176,7 @@ public final class DefaultNitriteRepositoryOperations extends AbstractRepository
     /**
      * Create Nitrite repository operations.
      *
-     * @param datasource                 The Nitrite database, configuration and transaction holder
+     * @param datasource                 The Nitrite database, configuration and transaction operations
      * @param dateTimeProvider           Date/time provider used by the base operations
      * @param runtimeEntityRegistry      Entity metadata registry
      * @param conversionService          Conversion service (for field-level conversions)
@@ -195,7 +196,7 @@ public final class DefaultNitriteRepositoryOperations extends AbstractRepository
             .usesCursorLimit(configuration.getStorageMode());
         this.database = datasource.database();
         this.collectionRegistry = new NitriteCollectionRegistry(
-            database, datasource.transactionHolder(), configuration, this::getEntity);
+            database, datasource.transactionOperations(), configuration, this::getEntity);
         this.entityMapper =
             new NitriteEntityMapper(conversionService, serdeObjectMapper, runtimeEntityRegistry);
         this.entityMapper.setHelper(this);
@@ -323,15 +324,13 @@ public final class DefaultNitriteRepositoryOperations extends AbstractRepository
     @Override
     @NonNull
     public Optional<Number> updateAll(@NonNull CriteriaUpdate<Number> query) {
-        collectionRegistry.checkWritable();
-        return criteriaExecutor.updateAll(query);
+        return collectionRegistry.executeWrite(() -> criteriaExecutor.updateAll(query));
     }
 
     @Override
     @NonNull
     public Optional<Number> deleteAll(@NonNull CriteriaDelete<Number> query) {
-        collectionRegistry.checkWritable();
-        return criteriaExecutor.deleteAll(query);
+        return collectionRegistry.executeWrite(() -> criteriaExecutor.deleteAll(query));
     }
 
     // ========== SyncCascadeOperationsHelper implementation ==========
@@ -342,20 +341,31 @@ public final class DefaultNitriteRepositoryOperations extends AbstractRepository
     }
 
     @Override
+    public <T> T executeWrite(Supplier<T> write) {
+        return collectionRegistry.executeWrite(write);
+    }
+
+    @Override
+    public Filter resolveDeleteFilter(NitriteCollection collection, Filter filter) {
+        return collectionRegistry.resolveDeleteFilter(collection, filter);
+    }
+
+    @Override
     @SuppressWarnings("unchecked")
     public <T> T persistOne(NitriteOperationContext ctx, T entityValue, RuntimePersistentEntity<T> persistentEntity) {
-        collectionRegistry.checkWritable();
-        if (LOG.isDebugEnabled()) {
-            LOG.debug("persistOne: entity={}, type={}", entityValue, persistentEntity.getName());
-        }
+        return collectionRegistry.executeWrite(() -> {
+            if (LOG.isDebugEnabled()) {
+                LOG.debug("persistOne: entity={}, type={}", entityValue, persistentEntity.getName());
+            }
 
-        NitriteEntityMeta<T> meta = entityMapper.getOrBuildMeta((Class<T>) entityValue.getClass());
-        setBackReferences(meta, entityValue);
+            NitriteEntityMeta<T> meta = entityMapper.getOrBuildMeta((Class<T>) entityValue.getClass());
+            setBackReferences(meta, entityValue);
 
-        NitriteEntityOperations<T> op = new NitriteEntityOperations<>(
-            ctx, writeSupport, persistentEntity, entityValue, NitriteEntityOperations.OperationType.INSERT);
-        op.persist();
-        return op.getEntity();
+            NitriteEntityOperations<T> op = new NitriteEntityOperations<>(
+                ctx, writeSupport, persistentEntity, entityValue, NitriteEntityOperations.OperationType.INSERT);
+            op.persist();
+            return op.getEntity();
+        });
     }
 
     private <T> void setBackReferences(NitriteEntityMeta<T> meta, T entityValue) {
@@ -397,11 +407,12 @@ public final class DefaultNitriteRepositoryOperations extends AbstractRepository
 
     @Override
     public <T> T updateOne(NitriteOperationContext ctx, T entityValue, RuntimePersistentEntity<T> persistentEntity) {
-        collectionRegistry.checkWritable();
-        NitriteEntityOperations<T> op = new NitriteEntityOperations<>(
-            ctx, writeSupport, persistentEntity, entityValue, NitriteEntityOperations.OperationType.UPDATE);
-        op.update();
-        return op.getEntity();
+        return collectionRegistry.executeWrite(() -> {
+            NitriteEntityOperations<T> op = new NitriteEntityOperations<>(
+                ctx, writeSupport, persistentEntity, entityValue, NitriteEntityOperations.OperationType.UPDATE);
+            op.update();
+            return op.getEntity();
+        });
     }
 
     @Override
@@ -512,12 +523,13 @@ public final class DefaultNitriteRepositoryOperations extends AbstractRepository
 
     @Override
     public <T> Iterable<T> persistAll(@NonNull final InsertBatchOperation<T> operation) {
-        collectionRegistry.checkWritable();
-        NitriteOperationContext ctx = new NitriteOperationContext(operation.getAnnotationMetadata(), operation.getRepositoryType(), operation.getName());
-        NitriteEntitiesOperations<T> op = new NitriteEntitiesOperations<>(
-            ctx, writeSupport, getEntity(operation.getRootEntity()), operation, true);
-        op.persist();
-        return op.getEntities();
+        return collectionRegistry.executeWrite(() -> {
+            NitriteOperationContext ctx = new NitriteOperationContext(operation.getAnnotationMetadata(), operation.getRepositoryType(), operation.getName());
+            NitriteEntitiesOperations<T> op = new NitriteEntitiesOperations<>(
+                ctx, writeSupport, getEntity(operation.getRootEntity()), operation, true);
+            op.persist();
+            return op.getEntities();
+        });
     }
 
     @Override
@@ -528,41 +540,50 @@ public final class DefaultNitriteRepositoryOperations extends AbstractRepository
 
     @Override
     public <T> Iterable<T> updateAll(@NonNull final UpdateBatchOperation<T> operation) {
-        collectionRegistry.checkWritable();
-        NitriteOperationContext ctx = new NitriteOperationContext(operation.getAnnotationMetadata(), operation.getRepositoryType(), operation.getName());
-        NitriteEntitiesOperations<T> op = new NitriteEntitiesOperations<>(
-            ctx, writeSupport, getEntity(operation.getRootEntity()), operation, false);
-        op.persist(); // base class persistAll() will call execute() which handles insert vs update
-        return op.getEntities();
+        return collectionRegistry.executeWrite(() -> {
+            NitriteOperationContext ctx = new NitriteOperationContext(operation.getAnnotationMetadata(), operation.getRepositoryType(), operation.getName());
+            NitriteEntitiesOperations<T> op = new NitriteEntitiesOperations<>(
+                ctx, writeSupport, getEntity(operation.getRootEntity()), operation, false);
+            op.persist(); // base class persistAll() will call execute() which handles insert vs update
+            return op.getEntities();
+        });
     }
 
     @Override
     public <T> int delete(@NonNull final DeleteOperation<T> operation) {
-        collectionRegistry.checkWritable();
-        NitriteOperationContext ctx = new NitriteOperationContext(operation.getAnnotationMetadata(), operation.getRepositoryType(), operation.getName());
-        NitriteEntityOperations<T> op = new NitriteEntityOperations<>(
-            ctx, writeSupport, getEntity(operation.getRootEntity()),
-            operation.getEntity(), NitriteEntityOperations.OperationType.DELETE);
-        op.delete();
-        return (int) op.getAffectedCount();
+        return collectionRegistry.executeWrite(() -> {
+            NitriteOperationContext ctx = new NitriteOperationContext(operation.getAnnotationMetadata(), operation.getRepositoryType(), operation.getName());
+            NitriteEntityOperations<T> op = new NitriteEntityOperations<>(
+                ctx, writeSupport, getEntity(operation.getRootEntity()),
+                operation.getEntity(), NitriteEntityOperations.OperationType.DELETE);
+            op.delete();
+            return (int) op.getAffectedCount();
+        });
     }
 
     @Override
     public <T> Optional<Number> deleteAll(@NonNull final DeleteBatchOperation<T> operation) {
-        collectionRegistry.checkWritable();
-        NitriteOperationContext ctx = new NitriteOperationContext(operation.getAnnotationMetadata(), operation.getRepositoryType(), operation.getName());
-        if (operation.all()) {
-            NitriteCollection collection = getCollection(operation.getRootEntity());
-            logDelete(collection.getName(), Filter.ALL);
-            // clear() reports nothing, so the size is read before the documents are dropped.
-            long size = collection.size();
-            collection.clear();
-            return Optional.of(size);
-        }
-        NitriteEntitiesOperations<T> op = new NitriteEntitiesOperations<>(
-            ctx, writeSupport, getEntity(operation.getRootEntity()), operation, false);
-        op.delete();
-        return Optional.of(op.getAffectedCount());
+        return collectionRegistry.executeWrite(() -> {
+            NitriteOperationContext ctx = new NitriteOperationContext(operation.getAnnotationMetadata(), operation.getRepositoryType(), operation.getName());
+            if (operation.all()) {
+                NitriteCollection collection = getCollection(operation.getRootEntity());
+                logDelete(collection.getName(), Filter.ALL);
+                Filter filter = resolveDeleteFilter(collection, Filter.ALL);
+                // Only an active transaction narrows the filter; clear() is not part of a transaction.
+                if (!Filter.ALL.equals(filter)) {
+                    long removed = collection.remove(filter, false).getAffectedCount();
+                    return Optional.of(removed);
+                }
+                // clear() reports nothing, so the size is read before the documents are dropped.
+                long size = collection.size();
+                collection.clear();
+                return Optional.of(size);
+            }
+            NitriteEntitiesOperations<T> op = new NitriteEntitiesOperations<>(
+                ctx, writeSupport, getEntity(operation.getRootEntity()), operation, false);
+            op.delete();
+            return Optional.of(op.getAffectedCount());
+        });
     }
 
     /**
@@ -912,6 +933,11 @@ public final class DefaultNitriteRepositoryOperations extends AbstractRepository
         return entityMapper.toFilterValue(value);
     }
 
+    @Override
+    public @Nullable Object autoPopulate(RuntimePersistentProperty<?> property, @Nullable Object previousValue) {
+        return runtimeEntityRegistry.autoPopulateRuntimeProperty(property, previousValue);
+    }
+
     /**
      * Find one entity by prepared query.
      *
@@ -1172,7 +1198,6 @@ public final class DefaultNitriteRepositoryOperations extends AbstractRepository
 
     @Override
     public Optional<Number> executeUpdate(@NonNull final PreparedQuery<?, Number> q) {
-        collectionRegistry.checkWritable();
         return queryExecutor.executeUpdate(q, getNitritePreparedQuery(q));
     }
 
@@ -1191,8 +1216,7 @@ public final class DefaultNitriteRepositoryOperations extends AbstractRepository
      */
     @Override
     public Optional<Number> executeDelete(@NonNull final PreparedQuery<?, Number> q) {
-        collectionRegistry.checkWritable();
-        return queryExecutor.executeDelete(q, getNitritePreparedQuery(q));
+        return collectionRegistry.executeWrite(() -> queryExecutor.executeDelete(q, getNitritePreparedQuery(q)));
     }
 
     /**

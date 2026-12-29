@@ -24,6 +24,16 @@ class TransactionServiceSpec extends Specification {
         books[0].title == "Transactional Book"
     }
 
+    def "a save on another thread persists the book"() {
+        when:
+        transactionService.saveOnAnotherThread("Book from another thread")
+
+        then:
+        def books = bookRepository.findAll()
+        books.size() == 1
+        books[0].title == "Book from another thread"
+    }
+
     def "non-transactional operation persists the book"() {
         when:
         transactionService.logWithoutTransaction("Non-transactional Book")

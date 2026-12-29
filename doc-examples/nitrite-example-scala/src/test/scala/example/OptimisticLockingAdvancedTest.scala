@@ -59,10 +59,9 @@ class OptimisticLockingAdvancedTest(repository: VersionedBookRepository, tempora
     val version = temporalRepository.findById(book.id).orElseThrow().version
     temporalRepository.updateTitle(book.id, "Changed", version)
 
-    // A partial update moves a temporal version forward by one nanosecond
     val updated = temporalRepository.findById(book.id).orElseThrow()
     assertEquals("Changed", updated.title)
-    assertEquals(version.plusNanos(1), updated.version)
+    assertTrue(updated.version.isAfter(version))
 
     // A second caller that still holds the original version is rejected
     assertThrows(classOf[OptimisticLockException], () => temporalRepository.updateTitle(book.id, "Stale", version))

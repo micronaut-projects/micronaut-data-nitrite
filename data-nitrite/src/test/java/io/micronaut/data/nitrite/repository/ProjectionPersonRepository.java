@@ -1,5 +1,7 @@
 package io.micronaut.data.nitrite.repository;
 
+import io.micronaut.data.model.Page;
+import io.micronaut.data.model.Pageable;
 import io.micronaut.data.nitrite.annotation.NitriteRepository;
 import io.micronaut.data.nitrite.model.CriteriaPerson;
 import io.micronaut.data.repository.CrudRepository;
@@ -21,4 +23,12 @@ public interface ProjectionPersonRepository extends CrudRepository<CriteriaPerso
     // Aggregation projections
     long countByNameLike(String name);
     long countDistinctName();
+
+    // Distinct projections
+    List<String> findDistinctName();
+    List<String> findDistinctNameByAgeGreaterThan(int age);
+    List<String> findDistinctNameOrderByNameDesc();
+    List<String> findDistinctName(Pageable pageable);
+    Page<String> listDistinctName(Pageable pageable);
+    Optional<String> findDistinctNameByNameLike(String name);
 }

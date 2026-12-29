@@ -1,5 +1,6 @@
 package io.micronaut.data.nitrite.repository;
 
+import io.micronaut.data.annotation.Query;
 import io.micronaut.data.nitrite.annotation.NitriteRepository;
 import io.micronaut.data.nitrite.model.DatasourceRecord;
 import io.micronaut.data.repository.CrudRepository;
@@ -13,4 +14,9 @@ import java.util.List;
 public interface PrimaryDatasourceRepository extends CrudRepository<DatasourceRecord, String> {
 
     List<DatasourceRecord> findByLabel(String label);
+
+    @Query("""
+        {"label": ":label", "$set": {"label": ":newLabel"}}
+        """)
+    int findAndRename(String label, String newLabel);
 }

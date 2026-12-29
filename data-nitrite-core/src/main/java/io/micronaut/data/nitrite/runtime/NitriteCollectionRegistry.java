@@ -28,22 +28,28 @@ import io.micronaut.data.nitrite.annotation.FullTextIndex;
 import io.micronaut.data.nitrite.annotation.SpatialIndex;
 import io.micronaut.data.nitrite.conf.NitriteConfiguration;
 import io.micronaut.data.nitrite.runtime.mapping.NitriteEntityMapper;
+import io.micronaut.data.nitrite.runtime.query.NitriteFilterUtils;
+import io.micronaut.data.nitrite.transaction.DefaultNitriteTransactionOperations;
 import io.micronaut.data.nitrite.transaction.NitriteTransactionContext;
-import io.micronaut.data.nitrite.transaction.NitriteTransactionHolder;
 import org.dizitart.no2.Nitrite;
+import org.dizitart.no2.collection.Document;
 import org.dizitart.no2.collection.NitriteCollection;
 import org.dizitart.no2.exceptions.NitriteSecurityException;
+import org.dizitart.no2.filters.Filter;
 import org.dizitart.no2.index.IndexOptions;
 import org.dizitart.no2.index.IndexType;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 
+import java.util.ArrayList;
 import java.util.List;
 import java.util.Map;
 import java.util.Set;
 import java.util.concurrent.ConcurrentHashMap;
 import java.util.function.Function;
+import java.util.function.Supplier;
 
+import static org.dizitart.no2.common.Constants.DOC_ID;
 import static org.dizitart.no2.index.IndexOptions.indexOptions;
 
 /**
@@ -58,7 +64,7 @@ final class NitriteCollectionRegistry {
     private static final String DESERIALIZATION_REJECTED = "is not allowed to be deserialized";
 
     private final Nitrite database;
-    private final NitriteTransactionHolder transactionHolder;
+    private final DefaultNitriteTransactionOperations transactionOperations;
     private final NitriteConfiguration configuration;
     private final Function<Class<?>, RuntimePersistentEntity<?>> entityFactory;
 
@@ -67,11 +73,11 @@ final class NitriteCollectionRegistry {
     private final Map<Class<?>, String> collectionNameCache = new ConcurrentHashMap<>();
 
     NitriteCollectionRegistry(Nitrite database,
-                              NitriteTransactionHolder transactionHolder,
+                              DefaultNitriteTransactionOperations transactionOperations,
                               NitriteConfiguration configuration,
                               Function<Class<?>, RuntimePersistentEntity<?>> entityFactory) {
         this.database = database;
-        this.transactionHolder = transactionHolder;
+        this.transactionOperations = transactionOperations;
         this.configuration = configuration;
         this.entityFactory = entityFactory;
     }
@@ -85,20 +91,13 @@ final class NitriteCollectionRegistry {
 
     NitriteCollection getCollection(Class<?> type) {
         String name = getCollectionName(type);
-        NitriteCollection collection;
-        if (transactionHolder.isActive()) {
-            // Nitrite transactions require the collection to pre-exist before the transaction started.
-            // Touch the collection on the database first (idempotent: creates if absent), reusing
-            // collectionCache so the touch only happens once per name instead of on every call.
-            collectionCache.computeIfAbsent(name, this::openCollection);
-            NitriteTransactionContext tx = transactionHolder.get();
-            if (tx != null) {
-                collection = tx.getCollection(name);
-            } else {
-                collection = collectionCache.computeIfAbsent(name, this::openCollection);
-            }
-        } else {
-            collection = collectionCache.computeIfAbsent(name, this::openCollection);
+        // Nitrite transactions require the collection to pre-exist before the transaction started, so
+        // the collection is opened on the database first (idempotent: creates if absent). The cache
+        // makes sure that this only happens once per name instead of on every call.
+        NitriteCollection collection = collectionCache.computeIfAbsent(name, this::openCollection);
+        NitriteTransactionContext transaction = transactionOperations.findTransactionContext();
+        if (transaction != null) {
+            collection = transaction.getCollection(name);
         }
         ensureIndexes(type, collection, name);
         return collection;
@@ -136,14 +135,33 @@ final class NitriteCollectionRegistry {
 
     /**
      * Rejects a repository write before entity callbacks, cascades or collection mutations run.
-     * The bound context represents the physical transaction, so a participating write method
+     * The context represents the physical transaction, so a participating write method
      * cannot override an outer transaction's read-only setting.
      */
     void checkWritable() {
-        NitriteTransactionContext transaction = transactionHolder.get();
+        NitriteTransactionContext transaction = transactionOperations.findTransactionContext();
         if (transaction != null && transaction.isReadOnly()) {
             throw new DataAccessException("Cannot execute a write operation in a read-only Nitrite transaction");
         }
+    }
+
+    <T> T executeWrite(Supplier<T> write) {
+        NitriteTransactionContext transaction = transactionOperations.findTransactionContext();
+        return transaction == null ? write.get() : transaction.executeWrite(write);
+    }
+
+    Filter resolveDeleteFilter(NitriteCollection collection, Filter filter) {
+        if (!Filter.ALL.equals(filter) || transactionOperations.findTransactionContext() == null) {
+            return filter;
+        }
+
+        // Nitrite replays the filter at commit. Capture the document IDs now so that rows
+        // inserted after this delete-all are outside the journal entry's scope.
+        List<Long> ids = new ArrayList<>();
+        for (Document document : collection.find()) {
+            ids.add(document.getId().getIdValue());
+        }
+        return ids.isEmpty() ? NitriteFilterUtils.matchNone() : NitriteFilterUtils.in(DOC_ID, ids.toArray(Long[]::new));
     }
 
     private void ensureIndexes(Class<?> type, NitriteCollection collection, String name) {
