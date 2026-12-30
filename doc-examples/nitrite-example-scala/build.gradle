@@ -1,0 +1,27 @@
+plugins {
+    id "io.micronaut.build.internal.data-nitrite-example"
+    id "io.micronaut.build.internal.scala"
+}
+
+application {
+    mainClass = "example.Application"
+}
+
+micronaut {
+    version libs.versions.micronaut.platform.get()
+    runtime "netty"
+    testRuntime "junit5"
+}
+
+// The Scala plugin adds the compiler plugin, the Scala library and micronaut-runtime-scala, in the versions of the
+// catalog.
+dependencies {
+    scalaAnnotationProcessor libs.micronaut.data.document.processor
+    scalaAnnotationProcessor projects.micronautDataNitriteCore
+
+    implementation projects.micronautDataNitrite
+    implementation projects.micronautDataNitriteSpatial
+    implementation mnSql.jakarta.persistence.api
+
+    runtimeOnly mnLogging.logback.classic
+}
