@@ -1,3 +1,17 @@
 repositories {
+    maven {
+        url = uri('https://central.sonatype.com/repository/maven-snapshots/')
+        mavenContent {
+            snapshotsOnly()
+        }
+        content {
+            includeGroup 'io.micronaut.data'
+        }
+    }
+    mavenLocal {
+        content {
+            includeGroup 'io.micronaut.data'
+        }
+    }
     mavenCentral()
 }

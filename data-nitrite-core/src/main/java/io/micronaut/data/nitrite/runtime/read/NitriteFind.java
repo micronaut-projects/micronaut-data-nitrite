@@ -18,6 +18,13 @@ package io.micronaut.data.nitrite.runtime.read;
 import io.micronaut.core.annotation.Internal;
 import io.micronaut.core.annotation.Nullable;
 import org.dizitart.no2.collection.FindOptions;
+import org.dizitart.no2.common.SortOrder;
+import org.dizitart.no2.common.SortableFields;
+import org.dizitart.no2.filters.AndFilter;
+import org.dizitart.no2.filters.Filter;
+import org.dizitart.no2.filters.TextFilter;
+
+import static org.dizitart.no2.common.Constants.DOC_ID;
 
 /**
  * A find, and what is left for the adapter to do once it returns.
@@ -29,4 +36,19 @@ import org.dizitart.no2.collection.FindOptions;
  */
 @Internal
 public record NitriteFind(FindOptions options, @Nullable NitriteSortPlan sortPlan) {
+
+    /**
+     * Adds a document key tie-breaker when Nitrite could mistake text-index order for field order.
+     *
+     * @param filter the find filter
+     * @param options the sort options to update
+     */
+    public static void preserveTextSort(Filter filter, FindOptions options) {
+        SortableFields sort = options.orderBy();
+        Filter candidate = filter instanceof AndFilter and ? and.getFilters().getFirst() : filter;
+        if (candidate instanceof TextFilter text && sort != null && sort.getSortingOrders().size() == 1
+            && text.getField().equals(sort.getSortingOrders().getFirst().getFirst())) {
+            sort.addField(DOC_ID, SortOrder.Ascending);
+        }
+    }
 }

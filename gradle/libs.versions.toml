@@ -1,17 +1,18 @@
 [versions]
-micronaut = "5.2.12"
-micronaut-platform = "5.1.5"
+micronaut = "5.3.0"
+micronaut-platform = "5.2.6"
 micronaut-docs = "3.0.0"
 micronaut-gradle-plugin = "5.0.2"
 micronaut-test = "5.1.1"
 micronaut-kotlin = "5.1.0"
-micronaut-serde = "3.2.2"
-micronaut-sql = "7.2.0"
-micronaut-testresources = "4.3.0"
-micronaut-validation = "5.2.0"
+micronaut-serde = "3.2.6"
+micronaut-sql = "7.2.1"
+micronaut-testresources = "4.3.1"
+micronaut-validation = "5.2.1"
+micronaut-sourcegen = "2.2.4"
 
 # Managed dependency versions
-managed-micronaut-data = "5.2.5"
+managed-micronaut-data = "5.3.0-SNAPSHOT"
 managed-nitrite = "5.4.2"
 
 # Testing and benchmarking
@@ -20,12 +21,12 @@ jakarta-persistence-tck = "4.0.0-M6"
 jmh = "1.37"
 
 # Gradle plugins
-kotlin-gradle-plugin = "2.4.20"
-jmh-gradle-plugin = "0.7.3"
+kotlin-gradle-plugin = "2.4.21"
+jmh-gradle-plugin = "0.7.4"
 shadow-gradle-plugin = "9.6.1"
-errorprone-gradle-plugin = "5.1.1"
-nullaway = "0.14.1"
-error_prone_core = "2.50.0"
+errorprone-gradle-plugin = "5.2.0"
+nullaway = "0.14.3"
+error_prone_core = "2.52.0"
 
 [libraries]
 kotlin-stdlib = { module = "org.jetbrains.kotlin:kotlin-stdlib-jdk8" }
@@ -38,6 +39,7 @@ micronaut-serde = { module = "io.micronaut.serde:micronaut-serde-bom", version.r
 micronaut-sql = { module = "io.micronaut.sql:micronaut-sql-bom", version.ref = "micronaut-sql" }
 micronaut-testresources = { module = "io.micronaut.testresources:micronaut-test-resources-bom", version.ref = "micronaut-testresources" }
 micronaut-validation = { module = "io.micronaut.validation:micronaut-validation-bom", version.ref = "micronaut-validation" }
+micronaut-sourcegen = { module = "io.micronaut.sourcegen:micronaut-sourcegen-bom", version.ref = "micronaut-sourcegen" }
 micronaut-docs = { module = "io.micronaut.docs:micronaut-docs-asciidoc-config-props", version.ref = "micronaut-docs" }
 micronaut-data-document-processor = { module = "io.micronaut.data:micronaut-data-document-processor", version.ref = "managed-micronaut-data" }
 micronaut-data-runtime = { module = "io.micronaut.data:micronaut-data-runtime", version.ref = "managed-micronaut-data" }
@@ -45,6 +47,7 @@ micronaut-data-document-model = { module = "io.micronaut.data:micronaut-data-doc
 micronaut-data-connection = { module = "io.micronaut.data:micronaut-data-connection", version.ref = "managed-micronaut-data" }
 micronaut-data-tck = { module = "io.micronaut.data:micronaut-data-tck", version.ref = "managed-micronaut-data" }
 micronaut-data-document-tck = { module = "io.micronaut.data:micronaut-data-document-tck", version.ref = "managed-micronaut-data" }
+micronaut-data-search-tck = { module = "io.micronaut.data:micronaut-data-search-tck", version.ref = "managed-micronaut-data" }
 micronaut-jakarta-data-support-tck = { module = "io.micronaut.data:micronaut-jakarta-data-support-tck", version.ref = "managed-micronaut-data" }
 jakarta-persistence-tck-api = { module = "jakarta.persistence:jakarta.persistence-api", version.ref = "jakarta-persistence-tck" }
 apiguardian-api = { module = "org.apiguardian:apiguardian-api", version.ref = "apiguardian" }

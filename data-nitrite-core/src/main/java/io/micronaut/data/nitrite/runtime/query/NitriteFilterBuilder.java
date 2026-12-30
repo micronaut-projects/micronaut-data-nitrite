@@ -19,11 +19,13 @@ import io.micronaut.core.annotation.Internal;
 import io.micronaut.core.annotation.Nullable;
 import io.micronaut.data.model.runtime.RuntimePersistentEntity;
 import io.micronaut.data.model.runtime.RuntimePersistentProperty;
+import io.micronaut.data.model.search.MatchMode;
 import io.micronaut.data.nitrite.model.query.NitriteInternalKeys;
 import io.micronaut.data.nitrite.runtime.mapping.NitriteEntityMapper;
 import io.micronaut.data.nitrite.runtime.query.ast.CompiledNitriteFilter;
 import io.micronaut.data.nitrite.runtime.query.ast.CompiledValue;
 import io.micronaut.data.nitrite.runtime.query.ast.NitriteFilterAST;
+import org.dizitart.no2.collection.Document;
 import org.dizitart.no2.filters.Filter;
 
 import java.util.ArrayList;
@@ -32,6 +34,9 @@ import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
 import java.util.Objects;
+import java.util.Set;
+import java.util.function.Function;
+import java.util.function.ToDoubleFunction;
 import java.util.regex.Pattern;
 
 import static io.micronaut.data.nitrite.model.query.NitriteQueryOperators.ALL;
@@ -67,6 +72,7 @@ import static io.micronaut.data.nitrite.model.query.NitriteQueryOperators.PROJEC
 import static io.micronaut.data.nitrite.model.query.NitriteQueryOperators.REGEX;
 import static io.micronaut.data.nitrite.model.query.NitriteQueryOperators.RIGHT;
 import static io.micronaut.data.nitrite.model.query.NitriteQueryOperators.SET;
+import static io.micronaut.data.nitrite.model.query.NitriteQueryOperators.SEARCH;
 import static io.micronaut.data.nitrite.model.query.NitriteQueryOperators.SKIP;
 import static io.micronaut.data.nitrite.model.query.NitriteQueryOperators.SORT;
 import static io.micronaut.data.nitrite.model.query.NitriteQueryOperators.STR_LEN_CP;
@@ -97,6 +103,7 @@ public final class NitriteFilterBuilder {
     private final SpatialFilterFactory spatialFactory;
     private final AssociationFilterResolver assocResolver;
     private final Map<String, OperatorHandler> operatorRegistry;
+    private final Function<Class<?>, Set<String>> indexedSearchFields;
 
     /**
      * Create a new filter builder.
@@ -114,7 +121,20 @@ public final class NitriteFilterBuilder {
      * @param subQueryExecutor the sub-query executor for auto-join on associations
      */
     public NitriteFilterBuilder(NitriteEntityMapper entityMapper, @Nullable SubQueryExecutor subQueryExecutor) {
+        this(entityMapper, subQueryExecutor, entityType -> Set.of());
+    }
+
+    /**
+     * Create a filter builder that can use full-text indexes.
+     *
+     * @param entityMapper the entity mapper
+     * @param subQueryExecutor the sub-query executor for auto-join on associations
+     * @param indexedSearchFields the persisted fields with a full-text index for an entity
+     */
+    public NitriteFilterBuilder(NitriteEntityMapper entityMapper, @Nullable SubQueryExecutor subQueryExecutor,
+                               Function<Class<?>, Set<String>> indexedSearchFields) {
         this.entityMapper = entityMapper;
+        this.indexedSearchFields = indexedSearchFields;
         this.valueResolver = new ValueResolver(entityMapper);
         this.spatialFactory = new SpatialFilterFactory(entityMapper, valueResolver);
         this.assocResolver = new AssociationFilterResolver(
@@ -131,7 +151,7 @@ public final class NitriteFilterBuilder {
      * @param filterObj the filter object map
      * @return the compiled filter
      */
-    public CompiledNitriteFilter compile(final RuntimePersistentEntity<?> entity, final Map<String, Object> filterObj) {
+    public CompiledNitriteFilter compile(final RuntimePersistentEntity<?> entity, @Nullable final Map<String, Object> filterObj) {
         if (filterObj == null || filterObj.isEmpty()) {
             return new NitriteFilterAST.AllNode();
         }
@@ -173,8 +193,39 @@ public final class NitriteFilterBuilder {
             case NOT -> value instanceof Map<?, ?> map
                 ? new NitriteFilterAST.NotNode((NitriteFilterAST) compile(entity, toStringObjectMap(map))) : null;
             case EXPR -> value instanceof Map<?, ?> map && map.size() == 1 ? compileExpressionEntry(entity, map) : null;
+            case SEARCH -> compileSearchEntry(entity, value);
             default -> compileFieldFilter(entity, key, value);
         };
+    }
+
+    private NitriteFilterAST.SearchNode compileSearchEntry(RuntimePersistentEntity<?> entity, @Nullable Object value) {
+        if (!(value instanceof Map<?, ?> map)
+            || !(map.get("fields") instanceof List<?> fields)
+            || fields.isEmpty()
+            || fields.stream().anyMatch(field -> !(field instanceof String name) || name.isBlank())
+            || !(map.get("mode") instanceof String mode)
+            || map.get("query") == null) {
+            throw new IllegalArgumentException("A $search clause requires non-empty fields, a query and a match mode");
+        }
+        List<String> fieldNames = fields.stream().map(String.class::cast).toList();
+        MatchMode matchMode = MatchMode.valueOf(mode);
+        return new NitriteFilterAST.SearchNode(fieldNames, () -> indexedSearchFields.apply(entity.getIntrospection().getBeanType()),
+            valueResolver.compileValue(map.get("query")), matchMode);
+    }
+
+    /**
+     * Binds a score expression encoded with the same operands as a text match.
+     * @param entity the root entity
+     * @param operand the search operand
+     * @param params positional parameters
+     * @param namedParameters named parameters
+     * @return the document scorer
+     */
+    public ToDoubleFunction<Document> bindSearchScore(RuntimePersistentEntity<?> entity, Object operand,
+                                                       Object[] params, Map<String, Object> namedParameters) {
+        NitriteFilterAST.SearchNode match = compileSearchEntry(entity, operand);
+        NitriteTextSearch search = match.bindSearch(params, namedParameters);
+        return document -> search.score(document, entity, match.fields());
     }
 
     private List<NitriteFilterAST> compileChildren(RuntimePersistentEntity<?> entity, List<?> children) {

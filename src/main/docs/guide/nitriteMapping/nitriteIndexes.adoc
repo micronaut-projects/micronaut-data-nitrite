@@ -41,6 +41,8 @@ Nitrite-specific indexes can be declared with ann:data.nitrite.annotation.FullTe
 
 Use `@FullTextIndex` on string fields that should be queried with Nitrite's `$text` filter in JSON `@Query` methods.
 
+See <<nitriteFullTextSearch, Full-text Search>> for the portable Micronaut Data search API.
+
 Spatial indexes are covered in <<nitriteSpatial, Spatial Queries>>.
 
 === Indexes and Sorting

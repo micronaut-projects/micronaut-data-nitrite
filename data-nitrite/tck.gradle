@@ -10,6 +10,5 @@ if (includeDataTck) {
     sourceSets.test.java.exclude '**/nitrite/tck/**'
     sourceSets.test.groovy.exclude '**/nitrite/tck/**',
         'io/micronaut/data/nitrite/NitriteSaveAllCascadeSpec.groovy',
-        'io/micronaut/data/nitrite/model/query/builder/NitriteCriteria*Spec.groovy',
-        'io/micronaut/data/nitrite/mongoport/NitriteCriteriaSpec.groovy'
+        'io/micronaut/data/nitrite/model/query/builder/NitriteCriteria*Spec.groovy'
 }

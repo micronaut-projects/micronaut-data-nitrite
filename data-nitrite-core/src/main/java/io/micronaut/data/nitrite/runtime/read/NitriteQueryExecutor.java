@@ -31,11 +31,15 @@ import io.micronaut.data.model.Limit;
 import io.micronaut.data.model.Pageable;
 import io.micronaut.data.model.PersistentPropertyPath;
 import io.micronaut.data.model.query.JoinPath;
+import io.micronaut.data.model.search.MatchMode;
+import io.micronaut.data.model.search.SearchResult;
+import io.micronaut.data.model.search.SearchResults;
 import io.micronaut.data.model.runtime.PreparedQuery;
 import io.micronaut.data.model.runtime.QueryParameterBinding;
 import io.micronaut.data.model.runtime.RuntimePersistentEntity;
 import io.micronaut.data.model.runtime.RuntimePersistentProperty;
 import io.micronaut.data.model.runtime.StoredQuery;
+import io.micronaut.data.model.vector.search.Score;
 import io.micronaut.data.nitrite.model.query.NitriteInternalKeys;
 import io.micronaut.data.nitrite.model.query.NitriteQueryOperators;
 import io.micronaut.data.nitrite.model.query.builder.NitriteSortKey;
@@ -52,12 +56,15 @@ import io.micronaut.data.nitrite.runtime.query.GeneratedQueryParser;
 import io.micronaut.data.nitrite.runtime.query.NitriteFilterBuilder;
 import io.micronaut.data.nitrite.runtime.query.NitritePreparedQuery;
 import io.micronaut.data.nitrite.runtime.query.NitriteQueryParser;
+import io.micronaut.data.nitrite.runtime.query.NitriteTextSearch;
 import org.dizitart.no2.collection.Document;
 import org.dizitart.no2.collection.FindOptions;
 import org.dizitart.no2.collection.NitriteCollection;
 import org.dizitart.no2.collection.UpdateOptions;
 import org.dizitart.no2.common.RecordStream;
 import org.dizitart.no2.filters.Filter;
+import org.dizitart.no2.filters.LogicalFilter;
+import org.dizitart.no2.filters.TextFilter;
 
 import java.util.ArrayList;
 import java.util.Arrays;
@@ -284,6 +291,62 @@ public final class NitriteQueryExecutor {
         return entity;
     }
 
+    /**
+     * Executes a full-text query and maps its matching entities to scored search results.
+     *
+     * @param nitriteQuery the Nitrite query
+     * @param search the bound text search, if the stored query has a text match
+     * @param fields the persisted search fields
+     * @param params positional parameters for sort expressions
+     * @param namedParameters named parameters for sort expressions
+     * @param <T> the entity type
+     * @return the scored search results
+     */
+    public <T> SearchResults<T> findSearchResults(NitritePreparedQuery<T, ?> nitriteQuery,
+                                                  @Nullable NitriteTextSearch search, List<String> fields,
+                                                  Object[] params, Map<String, Object> namedParameters) {
+        Class<T> entityType = nitriteQuery.getRootEntity();
+        RuntimePersistentEntity<?> entity = entityFactory.apply(entityType);
+        NitriteCollection collection = collectionFactory.apply(entityType);
+        Filter filter = nitriteQuery.getNitriteFilter();
+        helper.logFind(collection.getName(), filter);
+        TextFilter nativeText = search == null ? nativeTextFilter(filter) : null;
+        NitriteTextSearch scoring = nativeText == null ? search
+            : new NitriteTextSearch(nativeText.getStringValue(), MatchMode.ANY);
+        List<String> scoreFields = nativeText == null ? fields : List.of(nativeText.getField());
+        NitriteSortPlan sortPlan = NitriteSortPlan.buildSearch(querySortKeys(nitriteQuery), entity, entityMapper,
+            filterBuilder, params, namedParameters,
+            document -> scoring == null ? 0 : scoring.score(document, entity, scoreFields));
+        List<Document> documents = sortPlan.apply(collection.find(filter).toList(), new FindOptions().collator());
+        long totalHits = documents.size();
+        Pageable pageable = nitriteQuery.getPageable();
+        int offset = (int) Math.min(pageable.getOffset(), totalHits);
+        int limit = pageable.isUnpaged() ? documents.size() : pageable.getSize();
+        List<SearchResult<T>> results = documents.stream()
+            .skip(offset)
+            .limit(limit)
+            .map(document -> SearchResult.of(Objects.requireNonNull(entityMapper.fromDocument(document, entityType)),
+                new Score(sortPlan.score(document))))
+            .toList();
+        fetchJoins(results.stream().map(SearchResult::entity).toList(), nitriteQuery);
+        return SearchResults.of(results, totalHits);
+    }
+
+    private static @Nullable TextFilter nativeTextFilter(Filter filter) {
+        if (filter instanceof TextFilter text) {
+            return text;
+        }
+        if (filter instanceof LogicalFilter logical) {
+            for (Filter child : logical.getFilters()) {
+                TextFilter text = nativeTextFilter(child);
+                if (text != null) {
+                    return text;
+                }
+            }
+        }
+        return null;
+    }
+
     private <R> @Nullable R updateResult(PreparedQuery<?, R> q, NitritePreparedQuery<?, R> nq) {
         Optional<Number> result = executeUpdate(q, nq);
         return isNumericResultType(nq.getResultType())
@@ -363,7 +426,7 @@ public final class NitriteQueryExecutor {
         return results;
     }
 
-    private <R> void fetchJoins(List<R> results, NitritePreparedQuery<?, R> nq) {
+    private <R> void fetchJoins(List<R> results, NitritePreparedQuery<?, ?> nq) {
         Set<JoinPath> joinPaths = nq.getJoinPaths();
         if (joinPaths != null && !joinPaths.isEmpty()) {
             joinFetcher.fetch(results, joinPaths, nq.getRootEntity());
@@ -404,6 +467,7 @@ public final class NitriteQueryExecutor {
                                         FindOptions findOptions,
                                         long cursorLimit,
                                         @Nullable NitriteSortPlan sortPlan) {
+        NitriteFind.preserveTextSort(filter, findOptions);
         RecordStream<Document> stream = CursorWindow.limit(coll.find(filter, findOptions), cursorLimit);
         if (sortPlan == null) {
             return stream;
@@ -1111,4 +1175,5 @@ public final class NitriteQueryExecutor {
      */
     private record AggregationCall(String function, String field) {
     }
+
 }

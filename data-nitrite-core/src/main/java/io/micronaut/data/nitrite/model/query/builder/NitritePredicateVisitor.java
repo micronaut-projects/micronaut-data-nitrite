@@ -42,6 +42,11 @@ import io.micronaut.data.model.jpa.criteria.impl.predicate.NegatedPredicate;
 import io.micronaut.data.model.jpa.criteria.impl.predicate.PredicateBinaryOp;
 import io.micronaut.data.model.query.BindingParameter;
 import io.micronaut.data.model.query.impl.AdvancedPredicateVisitor;
+import io.micronaut.data.model.search.TextMatchOptions;
+import io.micronaut.data.model.search.MatchMode;
+import io.micronaut.data.model.search.TextSearchSupport;
+import io.micronaut.data.model.search.SearchCapability;
+import io.micronaut.data.model.search.UnsupportedSearchFeatureException;
 import io.micronaut.data.nitrite.model.query.NitriteInternalKeys;
 import io.micronaut.data.nitrite.model.query.NitriteQueryOperators;
 import io.micronaut.data.nitrite.runtime.ValueConverter;
@@ -77,6 +82,7 @@ import static io.micronaut.data.nitrite.model.query.NitriteQueryOperators.NEAR;
 import static io.micronaut.data.nitrite.model.query.NitriteQueryOperators.NIN;
 import static io.micronaut.data.nitrite.model.query.NitriteQueryOperators.OR;
 import static io.micronaut.data.nitrite.model.query.NitriteQueryOperators.RIGHT;
+import static io.micronaut.data.nitrite.model.query.NitriteQueryOperators.SEARCH;
 import static io.micronaut.data.nitrite.model.query.NitriteQueryOperators.STR_LEN_CP;
 import static io.micronaut.data.nitrite.model.query.NitriteQueryOperators.SUBSTR_CP;
 import static io.micronaut.data.nitrite.model.query.NitriteQueryOperators.TO_DOUBLE;
@@ -490,6 +496,38 @@ final class NitritePredicateVisitor implements AdvancedPredicateVisitor<Persiste
         putFieldOperator(fieldName, ALL, criteriaValues);
     }
 
+    @Override
+    public void visitTextMatch(List<Expression<?>> fields, Expression<String> queryExpression, MatchMode mode, TextMatchOptions options) {
+        query.put(SEARCH, textMatchOperand(fields, queryExpression, mode, options));
+    }
+
+    private Map<String, Object> textMatchOperand(List<Expression<?>> fields, Expression<String> queryExpression,
+                                                MatchMode mode, TextMatchOptions options) {
+        if (!options.boosts().isEmpty()) {
+            throw new UnsupportedSearchFeatureException(SearchCapability.BOOST, "Nitrite");
+        }
+        if (options.fuzziness() > 0) {
+            throw new UnsupportedSearchFeatureException(SearchCapability.FUZZINESS, "Nitrite");
+        }
+        if (options.language() != null) {
+            throw new UnsupportedSearchFeatureException(SearchCapability.LANGUAGE_OVERRIDE, "Nitrite");
+        }
+        if (fields.isEmpty()) {
+            throw new IllegalArgumentException("A full-text query requires at least one field.");
+        }
+        PersistentPropertyPath bindingContext = CriteriaUtils.requireProperty(fields.getFirst()).getPropertyPath();
+        Object queryValue = valueRepresentation(queryState, bindingContext, queryExpression);
+        List<String> fieldNames = new ArrayList<>(fields.size());
+        for (Expression<?> field : fields) {
+            PersistentPropertyPath propertyPath = CriteriaUtils.requireProperty(field).getPropertyPath();
+            fieldNames.add(getFieldName(propertyPath));
+        }
+        return Map.of(
+            "fields", fieldNames,
+            "query", queryValue,
+            "mode", mode.name());
+    }
+
     private void visitSinglePredicate(final Collection<? extends IExpression<Boolean>> predicates) {
         IExpression<Boolean> single = predicates.iterator().next();
         if (single instanceof IPredicate iPredicate) {
@@ -577,6 +615,10 @@ final class NitritePredicateVisitor implements AdvancedPredicateVisitor<Persiste
 
     private void appendOperatorExpression(
         final Expression<?> leftExpression, final String op, final Expression<?> value) {
+        if (leftExpression instanceof FunctionExpression<?> functionExpression
+            && TextSearchSupport.SCORE_FUNCTION.equalsIgnoreCase(functionExpression.getName())) {
+            throw new UnsupportedSearchFeatureException(SearchCapability.MIN_SCORE, "Nitrite");
+        }
         if (isComputedExpression(leftExpression)) {
             PersistentPropertyPath ctx = requirePropertyOperand(leftExpression);
             appendExprComparison(requireExprOperand(leftExpression, ctx), op, value, ctx);
@@ -668,6 +710,13 @@ final class NitritePredicateVisitor implements AdvancedPredicateVisitor<Persiste
             case "RIGHT" -> Map.of(RIGHT, List.of(
                 requireExprOperand(expressions.getFirst(), bindingContextPath),
                 requireExprOperand(expressions.get(1), bindingContextPath)));
+            case "MN_SEARCH_SCORE" -> {
+                var score = TextSearchSupport.scoreArguments(expressions);
+                yield Map.of(TextSearchSupport.SCORE_FUNCTION,
+                    textMatchOperand(score.fields(), score.query(), score.mode(), score.options()));
+            }
+            case "MN_SEARCH_HIGHLIGHT" -> throw new UnsupportedSearchFeatureException(SearchCapability.HIGHLIGHT, "Nitrite");
+            case "MN_VECTOR_SCORE" -> throw new UnsupportedOperationException("Nitrite does not support vector search.");
             default -> throw new IllegalStateException(
                 "Unsupported function expression: " + functionExpression.getName());
         };
@@ -822,7 +871,7 @@ final class NitritePredicateVisitor implements AdvancedPredicateVisitor<Persiste
     }
 
     private static boolean isTopLevelOperator(String key) {
-        return AND.equals(key) || OR.equals(key) || EXPR.equals(key) || NOT.equals(key);
+        return AND.equals(key) || OR.equals(key) || EXPR.equals(key) || NOT.equals(key) || SEARCH.equals(key);
     }
 
     private void putFieldOperator(final String fieldName, final String op, @Nullable final Object value) {

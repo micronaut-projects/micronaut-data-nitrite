@@ -18,14 +18,19 @@ package io.micronaut.data.nitrite.runtime.query.ast;
 import io.micronaut.core.annotation.Internal;
 import io.micronaut.core.annotation.Nullable;
 import io.micronaut.data.model.runtime.RuntimePersistentEntity;
+import io.micronaut.data.model.search.MatchMode;
+import io.micronaut.data.nitrite.runtime.query.NitriteTextSearch;
 import org.dizitart.no2.collection.Document;
 import org.dizitart.no2.filters.Filter;
+import org.dizitart.no2.filters.TextFilter;
 
 import java.util.ArrayList;
 import java.util.List;
 import java.util.Map;
 import java.util.Objects;
 import java.util.Locale;
+import java.util.Set;
+import java.util.function.Supplier;
 
 import static io.micronaut.data.nitrite.model.query.NitriteQueryOperators.EQ;
 import static io.micronaut.data.nitrite.model.query.NitriteQueryOperators.GT;
@@ -59,6 +64,47 @@ public sealed interface NitriteFilterAST extends CompiledNitriteFilter {
     Filter toFilter(Object[] params, Map<String, Object> namedParameters);
 
     /**
+     * Finds the text match used to score this query.
+     *
+     * @param filter The compiled predicate, if available
+     * @return The first positive text match
+     */
+    static @Nullable SearchNode scoredSearch(@Nullable CompiledNitriteFilter filter) {
+        List<NitriteFilterAST> children;
+        if (filter instanceof SearchNode search) {
+            return search;
+        } else if (filter instanceof AndNode and) {
+            children = and.children();
+        } else if (filter instanceof OrNode or) {
+            children = or.children();
+        } else {
+            return null;
+        }
+        for (NitriteFilterAST child : children) {
+            SearchNode search = scoredSearch(child);
+            if (search != null) {
+                return search;
+            }
+        }
+        return null;
+    }
+
+    private static Filter andFilters(List<Filter> filters) {
+        if (filters.isEmpty()) {
+            return Filter.ALL;
+        }
+        for (int i = 1; i < filters.size(); i++) {
+            if (filters.get(i) instanceof TextFilter) {
+                // AndFilter's constructor requires TextFilter first. NitriteFind.preserveTextSort
+                // also checks that position when adding the document ID tie-breaker.
+                filters.addFirst(filters.remove(i));
+                break;
+            }
+        }
+        return filters.size() == 1 ? filters.getFirst() : Filter.and(filters.toArray(Filter[]::new));
+    }
+
+    /**
      * Logical AND of multiple filters.
      *
      * @param children the child filter AST nodes
@@ -70,15 +116,15 @@ public sealed interface NitriteFilterAST extends CompiledNitriteFilter {
         public Filter toFilter(Object[] params, Map<String, Object> namedParameters) {
             List<Filter> results = new ArrayList<>(children.size());
             for (NitriteFilterAST child : children) {
-                Filter f = child.toFilter(params, namedParameters);
+                // Nitrite plans one index per conjunction. Keep text matching as a residual
+                // here so a text filter cannot be grouped into an ordinary index on the same field.
+                Filter f = child instanceof SearchNode search && children.size() > 1
+                    ? search.toFilter(params, namedParameters, false) : child.toFilter(params, namedParameters);
                 if (f != null && !f.equals(Filter.ALL)) {
                     results.add(f);
                 }
             }
-            if (results.isEmpty()) {
-                return Filter.ALL;
-            }
-            return results.size() == 1 ? results.getFirst() : Filter.and(results.toArray(new Filter[0]));
+            return andFilters(results);
         }
     }
 
@@ -94,7 +140,8 @@ public sealed interface NitriteFilterAST extends CompiledNitriteFilter {
         public Filter toFilter(Object[] params, Map<String, Object> namedParameters) {
             List<Filter> results = new ArrayList<>(children.size());
             for (NitriteFilterAST child : children) {
-                Filter f = child.toFilter(params, namedParameters);
+                Filter f = child instanceof SearchNode search && children.size() > 1
+                    ? search.toFilter(params, namedParameters, false) : child.toFilter(params, namedParameters);
                 if (f != null && !f.equals(Filter.ALL)) {
                     results.add(f);
                 }
@@ -116,7 +163,9 @@ public sealed interface NitriteFilterAST extends CompiledNitriteFilter {
     record NotNode(NitriteFilterAST child) implements NitriteFilterAST {
         @Override
         public Filter toFilter(Object[] params, Map<String, Object> namedParameters) {
-            return child.toFilter(params, namedParameters).not();
+            Filter filter = child instanceof SearchNode search
+                ? search.toFilter(params, namedParameters, false) : child.toFilter(params, namedParameters);
+            return filter.not();
         }
     }
 
@@ -182,10 +231,7 @@ public sealed interface NitriteFilterAST extends CompiledNitriteFilter {
                     results.add(f);
                 }
             }
-            if (results.isEmpty()) {
-                return Filter.ALL;
-            }
-            return results.size() == 1 ? results.getFirst() : Filter.and(results.toArray(new Filter[0]));
+            return andFilters(results);
         }
     }
 
@@ -321,6 +367,39 @@ public sealed interface NitriteFilterAST extends CompiledNitriteFilter {
         @Override
         public Filter toFilter(Object[] params, Map<String, Object> namedParameters) {
             return element -> false;
+        }
+    }
+
+    /**
+     * A portable full-text expression, evaluated over the indexed fields with the shared query grammar.
+     *
+     * @param fields the persisted searchable fields
+     * @param indexedFields the persisted fields backed by a full-text index
+     * @param query the bound query
+     * @param mode the term matching mode
+     * @since 5.3.0
+     */
+    @Internal
+    record SearchNode(List<String> fields, Supplier<Set<String>> indexedFields, CompiledValue query,
+                      MatchMode mode) implements NitriteFilterAST {
+        @Override
+        public Filter toFilter(Object[] params, Map<String, Object> namedParameters) {
+            return toFilter(params, namedParameters, true);
+        }
+
+        private Filter toFilter(Object[] params, Map<String, Object> namedParameters, boolean useIndex) {
+            return bindSearch(params, namedParameters).filter(fields, useIndex ? indexedFields.get() : Set.of());
+        }
+
+        /**
+         * Binds the query used for matching and relevance.
+         *
+         * @param params the positional parameters
+         * @param namedParameters the named parameters
+         * @return the bound text query
+         */
+        public NitriteTextSearch bindSearch(Object[] params, Map<String, Object> namedParameters) {
+            return new NitriteTextSearch(Objects.toString(query.resolve(params, namedParameters), null), mode);
         }
     }
 

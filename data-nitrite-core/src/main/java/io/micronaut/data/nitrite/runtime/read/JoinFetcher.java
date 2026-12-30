@@ -19,7 +19,9 @@ import io.micronaut.core.annotation.Internal;
 import io.micronaut.core.annotation.Nullable;
 import io.micronaut.core.beans.BeanProperty;
 import io.micronaut.core.convert.ConversionService;
+import io.micronaut.data.annotation.Join;
 import io.micronaut.data.annotation.Relation;
+import io.micronaut.data.model.Association;
 import io.micronaut.data.model.query.JoinPath;
 import io.micronaut.data.model.runtime.RuntimeAssociation;
 import io.micronaut.data.model.runtime.RuntimePersistentEntity;
@@ -92,6 +94,112 @@ public final class JoinFetcher {
             .map(JoinPath::getPath)
             .toList();
         fetchForEntity(entities, entityFactory.apply(entityType), paths);
+    }
+
+    /**
+     * Tests the required joins of a search hit before its entity is loaded.
+     * @param document the root document
+     * @param joinPaths the required and optional join paths
+     * @return whether each required path reaches a matching document
+     */
+    public boolean matchesInnerJoins(Document document, Set<JoinPath> joinPaths) {
+        return joinPaths.stream()
+            .filter(JoinFetcher::isInnerJoin)
+            .allMatch(path -> hasJoinedDocument(document, path.getAssociationPath(), 0));
+    }
+
+    /**
+     * Whether the join requires a matching association, including when it fetches the association.
+     * @param path the joined path
+     * @return whether the join restricts the result set
+     */
+    public static boolean isInnerJoin(JoinPath path) {
+        return path.getJoinType() == Join.Type.INNER || path.getJoinType() == Join.Type.INNER_FETCH;
+    }
+
+    private boolean hasJoinedDocument(Document document, Association[] path, int depth) {
+        if (depth == path.length) {
+            return true;
+        }
+        RuntimeAssociation<?> association = (RuntimeAssociation<?>) path[depth];
+        for (Document joined : joinedDocuments(document, association)) {
+            if (hasJoinedDocument(joined, path, depth + 1)) {
+                return true;
+            }
+        }
+        return false;
+    }
+
+    private Iterable<Document> joinedDocuments(Document document, RuntimeAssociation<?> association) {
+        RuntimePersistentEntity<?> associated = association.getAssociatedEntity();
+        Class<?> associatedType = associated.getIntrospection().getBeanType();
+        String mappedBy = association.getAnnotationMetadata().stringValue(Relation.class, "mappedBy").orElse(null);
+        if (mappedBy != null && (association.getKind() == Relation.Kind.ONE_TO_MANY
+            || association.getKind() == Relation.Kind.MANY_TO_MANY)) {
+            return inverseJoinDocuments(document, association, mappedBy, associated);
+        }
+        Object value = document.get(association.getPersistedName());
+        if (value == null) {
+            value = document.get(association.getName());
+        }
+        if (value == null) {
+            List<CompositeJoinColumn> columns = entityMapper.getCompositeJoinColumns(
+                association.getOwner().getIntrospection().getBeanType(), association.getName());
+            List<Filter> filters = new ArrayList<>(columns.size());
+            for (CompositeJoinColumn column : columns) {
+                Object localValue = document.get(column.localName());
+                if (localValue == null) {
+                    return List.of();
+                }
+                String field = entityMapper.normalizeFieldName(column.referencedProperty(), associated);
+                filters.add(NitriteFilterUtils.eq(field, localValue));
+            }
+            if (filters.isEmpty()) {
+                return List.of();
+            }
+            Filter filter = filters.size() == 1 ? filters.getFirst() : Filter.and(filters.toArray(Filter[]::new));
+            return findJoined(associatedType, filter);
+        }
+        List<Document> documents = new ArrayList<>();
+        Iterable<?> values = value instanceof Iterable<?> items && !(value instanceof Document) ? items : List.of(value);
+        for (Object item : values) {
+            if (item instanceof Document embedded) {
+                documents.add(embedded);
+            } else if (item != null) {
+                for (Document joined : findJoined(associatedType, entityMapper.idEqualsFilter(associatedType, item))) {
+                    documents.add(joined);
+                }
+            }
+        }
+        return documents;
+    }
+
+    private Iterable<Document> inverseJoinDocuments(Document document, RuntimeAssociation<?> association, String mappedBy,
+                                                     RuntimePersistentEntity<?> associated) {
+        RuntimePersistentEntity<?> owner = association.getOwner();
+        Class<?> associatedType = associated.getIntrospection().getBeanType();
+        if (owner.hasCompositeIdentity()) {
+            List<CompositeJoinColumn> columns = entityMapper.getCompositeJoinColumns(associatedType, mappedBy);
+            if (columns.isEmpty()) {
+                return List.of();
+            }
+            Filter filter = compositeParentFilter(columns,
+                column -> document.get(entityMapper.normalizeFieldName(column.referencedProperty(), owner)), associated);
+            return filter == null ? List.of() : findJoined(associatedType, filter);
+        }
+        RuntimePersistentProperty<?> backReference = associated.getPropertyByName(mappedBy);
+        Object id = document.get(NitriteEntityMapper.ID_FIELD);
+        if (backReference == null || id == null) {
+            return List.of();
+        }
+        String field = entityMapper.normalizeFieldName(backReference.getName(), associated);
+        return findJoined(associatedType, backReferenceFilter(field, List.of(id)));
+    }
+
+    private Iterable<Document> findJoined(Class<?> type, Filter filter) {
+        NitriteCollection collection = collectionFactory.apply(type);
+        helper.logFind(collection.getName(), filter);
+        return collection.find(filter);
     }
 
     private void fetchForEntity(@Nullable List<?> entities, RuntimePersistentEntity<?> persistentEntity, @Nullable List<String> paths) {
@@ -224,15 +332,20 @@ public final class JoinFetcher {
         RuntimePersistentEntity<?> associatedEntity = association.getAssociatedEntity();
         var beanProperty = (BeanProperty<Object, Object>) association.getProperty();
         List<Object> fetchedChildren = new ArrayList<>();
-        List<@Nullable BeanProperty<Object, Object>> referencedProperties = new ArrayList<>(joinColumns.size());
+        Map<CompositeJoinColumn, BeanProperty<Object, Object>> referencedProperties = new HashMap<>();
         for (CompositeJoinColumn joinColumn : joinColumns) {
             RuntimePersistentProperty<?> referenced = entityMapper.findPropertyByNameOrPersistedName(
                 persistentEntity, joinColumn.referencedProperty());
-            referencedProperties.add(referenced == null ? null : (BeanProperty<Object, Object>) referenced.getProperty());
+            if (referenced != null) {
+                referencedProperties.put(joinColumn, (BeanProperty<Object, Object>) referenced.getProperty());
+            }
         }
 
         for (Object entity : entities) {
-            Filter filter = compositeParentFilter(entity, joinColumns, referencedProperties, associatedEntity);
+            Filter filter = compositeParentFilter(joinColumns, column -> {
+                BeanProperty<Object, Object> referenced = referencedProperties.get(column);
+                return referenced == null ? null : referenced.get(entity);
+            }, associatedEntity);
             if (filter == null) {
                 // Matches the single-identity path: a parent with no identity to match on keeps
                 // whatever the property already holds rather than being handed a foreign type.
@@ -254,14 +367,12 @@ public final class JoinFetcher {
      * @return the filter selecting the children of one composite-identity parent, or {@code null}
      *         when the parent lacks part of its identity
      */
-    private @Nullable Filter compositeParentFilter(Object entity, List<CompositeJoinColumn> joinColumns,
-                                                   List<@Nullable BeanProperty<Object, Object>> referencedProperties,
+    private @Nullable Filter compositeParentFilter(List<CompositeJoinColumn> joinColumns,
+                                                   Function<CompositeJoinColumn, @Nullable Object> referencedValue,
                                                    RuntimePersistentEntity<?> associatedEntity) {
         List<Filter> filters = new ArrayList<>(joinColumns.size());
-        for (int i = 0; i < joinColumns.size(); i++) {
-            CompositeJoinColumn joinColumn = joinColumns.get(i);
-            BeanProperty<Object, Object> referenced = referencedProperties.get(i);
-            Object value = referenced == null ? null : referenced.get(entity);
+        for (CompositeJoinColumn joinColumn : joinColumns) {
+            Object value = referencedValue.apply(joinColumn);
             if (value == null) {
                 return null;
             }
