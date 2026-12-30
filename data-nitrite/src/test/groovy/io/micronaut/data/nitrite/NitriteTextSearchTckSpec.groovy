@@ -21,6 +21,7 @@ import io.micronaut.data.model.search.MatchMode
 import io.micronaut.data.model.search.SearchCapability
 import io.micronaut.data.model.search.SearchQuery
 import io.micronaut.data.model.search.SearchResults
+import io.micronaut.data.model.search.TextSearchSupport
 import io.micronaut.data.nitrite.operations.NitriteRepositoryOperations
 import io.micronaut.data.nitrite.repository.NitriteBookSearchRepository
 import io.micronaut.data.runtime.search.SearchCapabilities
@@ -104,16 +105,106 @@ class NitriteTextSearchTckSpec extends AbstractTextSearchSpec {
         result.totalHits() == 3
     }
 
-    void "native text queries fall back to scoring the bound term"() {
+    void "native text queries score only the field used by the bound text filter"() {
         when:
         def result = bookSearchRepository.searchByNativeTitle("programming")
 
         then:
-        result.results()*.entity()*.title == ["The Rust Programming Language", "Programming Kotlin"]
+        result.results()*.entity()*.title as Set == ["The Rust Programming Language", "Programming Kotlin"] as Set
         def scores = result.results()*.score()*.value()
-        scores[0] > scores[1]
+        scores[0] == scores[1]
         scores[1] > 0
         result.totalHits() == 2
+    }
+
+    void "native text scoring binds the text operand after another string parameter"() {
+        when:
+        def result = bookSearchRepository.searchByNativeAuthorAndTitle("Klabnik", "programming")
+
+        then:
+        result.results()*.entity()*.title == ["The Rust Programming Language"]
+        result.results()[0].score().value() > 0
+    }
+
+    void "prepared search applies explicit score direction before paging"() {
+        given:
+        def score = TextSearchSupport.SCORE_FUNCTION
+
+        expect:
+        bookSearchRepository.searchByPagesGreaterThanAndSearch(300, "programming",
+            Pageable.from(0, 1, Sort.of(Sort.Order.asc(score)))).results()*.entity()*.title == ["Programming Kotlin"]
+        bookSearchRepository.searchByPagesGreaterThanAndSearch(300, "programming",
+            Pageable.from(0, 1, Sort.of(Sort.Order.desc(score)))).results()*.entity()*.title == ["The Rust Programming Language"]
+    }
+
+    void "prepared search applies explicit null placement before paging"() {
+        given:
+        def book = newBook("Programming SQL", "Database basics", "Example", 420)
+        book.language = "English"
+        bookSearchRepository.save(book)
+        def order = new Sort.Order("language", Sort.Order.Direction.ASC, false, Sort.Order.NullOrdering.LAST)
+
+        expect:
+        bookSearchRepository.searchByPagesGreaterThanAndSearch(300, "programming",
+            Pageable.from(0, 1, Sort.of(order))).results()*.entity()*.title == ["Programming SQL"]
+    }
+
+    void "criteria sort by ascending relevance or use score as a secondary order"() {
+        given:
+        def operations = context.getBean(NitriteRepositoryOperations)
+        def cb = operations.criteriaBuilder
+        def query = cb.createQuery(SearchResults)
+        def book = query.from(Book)
+        def fields = [book.get("title"), book.get("description")]
+        def term = cb.literal("programming")
+        query.where(cb.textMatch(fields, term, MatchMode.ANY))
+        query.limit(1)
+        def score = cb.searchScore(fields, term, MatchMode.ANY)
+
+        when:
+        query.orderBy(cb.asc(score))
+        def ascending = operations.findOne(query)
+        query.orderBy(cb.asc(cb.length(book.get("language"))), cb.desc(score))
+        def secondary = operations.findOne(query)
+
+        then:
+        ascending.results()*.entity()*.title == ["Programming Kotlin"]
+        secondary.results()*.entity()*.title == ["The Rust Programming Language"]
+        ascending.totalHits() == 2
+        secondary.totalHits() == 2
+    }
+
+    void "criteria relevance uses the ordered field, bound term and match mode"() {
+        given:
+        def operations = context.getBean(NitriteRepositoryOperations)
+        def cb = operations.criteriaBuilder
+        def query = cb.createQuery(SearchResults)
+        def book = query.from(Book)
+        def titleMatch = cb.textMatch(book.get("title"), cb.literal("kotlin"), MatchMode.ANY)
+        def descriptionMatch = cb.textMatch(book.get("description"), cb.literal("systems"), MatchMode.ANY)
+        def scoreTerm = cb.parameter(String, null, "systems prog")
+        query.orderBy(cb.desc(cb.searchScore([book.get("description")], scoreTerm, MatchMode.PREFIX)))
+
+        when:
+        query.where(cb.or(titleMatch, descriptionMatch))
+        def titleFirst = operations.findOne(query)
+        query.where(cb.or(descriptionMatch, titleMatch))
+        def descriptionFirst = operations.findOne(query)
+
+        then:
+        titleFirst.results()*.entity()*.title == ["The Rust Programming Language", "Programming Kotlin"]
+        descriptionFirst.results()*.entity()*.title == titleFirst.results()*.entity()*.title
+        def scores = titleFirst.results()*.score()*.value()
+        scores[0] > 0
+        scores[1] == 0
+        descriptionFirst.results()*.score()*.value() == scores
+    }
+
+    void "portable search requires a positive term and excludes exact words in prefix mode"() {
+        expect:
+        bookSearchRepository.search("-programming").results().isEmpty()
+        bookSearchRepository.search(SearchQuery.builder("prog -programming").fields("title").mode(MatchMode.PREFIX).build()).results().isEmpty()
+        bookSearchRepository.search(SearchQuery.builder("prog -prog").fields("title").mode(MatchMode.PREFIX).build()).totalHits() == 2
     }
 
     void "criteria rank book matches in a compound predicate with a #termSource term"() {

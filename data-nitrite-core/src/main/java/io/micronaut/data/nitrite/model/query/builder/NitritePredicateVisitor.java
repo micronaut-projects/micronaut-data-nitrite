@@ -498,6 +498,11 @@ final class NitritePredicateVisitor implements AdvancedPredicateVisitor<Persiste
 
     @Override
     public void visitTextMatch(List<Expression<?>> fields, Expression<String> queryExpression, MatchMode mode, TextMatchOptions options) {
+        query.put(SEARCH, textMatchOperand(fields, queryExpression, mode, options));
+    }
+
+    private Map<String, Object> textMatchOperand(List<Expression<?>> fields, Expression<String> queryExpression,
+                                                MatchMode mode, TextMatchOptions options) {
         if (!options.boosts().isEmpty()) {
             throw new UnsupportedSearchFeatureException(SearchCapability.BOOST, "Nitrite");
         }
@@ -517,10 +522,10 @@ final class NitritePredicateVisitor implements AdvancedPredicateVisitor<Persiste
             PersistentPropertyPath propertyPath = CriteriaUtils.requireProperty(field).getPropertyPath();
             fieldNames.add(getFieldName(propertyPath));
         }
-        query.put(SEARCH, Map.of(
+        return Map.of(
             "fields", fieldNames,
             "query", queryValue,
-            "mode", mode.name()));
+            "mode", mode.name());
     }
 
     private void visitSinglePredicate(final Collection<? extends IExpression<Boolean>> predicates) {
@@ -705,9 +710,11 @@ final class NitritePredicateVisitor implements AdvancedPredicateVisitor<Persiste
             case "RIGHT" -> Map.of(RIGHT, List.of(
                 requireExprOperand(expressions.getFirst(), bindingContextPath),
                 requireExprOperand(expressions.get(1), bindingContextPath)));
-            case "MN_SEARCH_SCORE" -> Map.of(TextSearchSupport.SCORE_FUNCTION, expressions.stream()
-                .map(expression -> requireExprOperand(expression, bindingContextPath))
-                .toList());
+            case "MN_SEARCH_SCORE" -> {
+                var score = TextSearchSupport.scoreArguments(expressions);
+                yield Map.of(TextSearchSupport.SCORE_FUNCTION,
+                    textMatchOperand(score.fields(), score.query(), score.mode(), score.options()));
+            }
             case "MN_SEARCH_HIGHLIGHT" -> throw new UnsupportedSearchFeatureException(SearchCapability.HIGHLIGHT, "Nitrite");
             case "MN_VECTOR_SCORE" -> throw new UnsupportedOperationException("Nitrite does not support vector search.");
             default -> throw new IllegalStateException(

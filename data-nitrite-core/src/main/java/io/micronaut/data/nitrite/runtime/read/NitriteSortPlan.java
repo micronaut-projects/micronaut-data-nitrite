@@ -19,6 +19,7 @@ import io.micronaut.core.annotation.Internal;
 import io.micronaut.core.annotation.Nullable;
 import io.micronaut.data.model.Sort;
 import io.micronaut.data.model.runtime.RuntimePersistentEntity;
+import io.micronaut.data.model.search.TextSearchSupport;
 import io.micronaut.data.nitrite.model.query.builder.NitriteSortKey;
 import io.micronaut.data.nitrite.runtime.mapping.NitriteEntityMapper;
 import io.micronaut.data.nitrite.runtime.query.NitriteFilterBuilder;
@@ -31,10 +32,12 @@ import org.dizitart.no2.common.DBNull;
 import java.text.Collator;
 import java.util.ArrayList;
 import java.util.Comparator;
+import java.util.IdentityHashMap;
 import java.util.List;
 import java.util.Map;
 import java.util.Objects;
 import java.util.function.Function;
+import java.util.function.ToDoubleFunction;
 
 /**
  * How the {@code ORDER BY} of one read is carried out.
@@ -54,12 +57,15 @@ public final class NitriteSortPlan {
 
     private final List<Key> keys;
     private final boolean nativelySortable;
+    private final @Nullable Function<Document, Object> searchScore;
     private long skip;
-    private long limit;
+    private long limit = -1;
 
-    private NitriteSortPlan(List<Key> keys, boolean nativelySortable) {
+    private NitriteSortPlan(List<Key> keys, boolean nativelySortable,
+                           @Nullable Function<Document, Object> searchScore) {
         this.keys = keys;
         this.nativelySortable = nativelySortable;
+        this.searchScore = searchScore;
     }
 
     /**
@@ -79,15 +85,50 @@ public final class NitriteSortPlan {
                                         NitriteFilterBuilder filterBuilder,
                                         Object[] params,
                                         Map<String, Object> namedParameters) {
-        if (sortKeys.isEmpty()) {
-            return new NitriteSortPlan(List.of(), true);
-        }
+        return build(sortKeys, entity, entityMapper, filterBuilder, params, namedParameters, null);
+    }
+
+    /**
+     * Builds an in-memory search sort, with score as the default order and a stable tie-breaker.
+     *
+     * @param sortKeys the requested ordering
+     * @param entity the root entity
+     * @param entityMapper resolves persisted field names
+     * @param filterBuilder compiles expression keys
+     * @param params positional parameters
+     * @param namedParameters named parameters
+     * @param fallbackScore scores the query's text match when there is no explicit score expression
+     * @return the search sort plan
+     */
+    public static NitriteSortPlan buildSearch(List<NitriteSortKey> sortKeys, RuntimePersistentEntity<?> entity,
+                                               NitriteEntityMapper entityMapper, NitriteFilterBuilder filterBuilder,
+                                               Object[] params, Map<String, Object> namedParameters,
+                                               ToDoubleFunction<Document> fallbackScore) {
+        return build(sortKeys, entity, entityMapper, filterBuilder, params, namedParameters, fallbackScore);
+    }
+
+    private static NitriteSortPlan build(List<NitriteSortKey> sortKeys, @Nullable RuntimePersistentEntity<?> entity,
+                                        NitriteEntityMapper entityMapper, NitriteFilterBuilder filterBuilder,
+                                        Object[] params, Map<String, Object> namedParameters,
+                                        @Nullable ToDoubleFunction<Document> fallbackScore) {
         boolean nativelySortable = sortKeys.stream().allMatch(NitriteSortKey::isNativelySortable);
-        List<Key> keys = new ArrayList<>(sortKeys.size());
+        List<Key> keys = new ArrayList<>(sortKeys.size() + 2);
+        Function<Document, Object> searchScore = null;
+        Function<Document, Object> defaultScore = fallbackScore == null ? null : cachedScore(fallbackScore);
         for (NitriteSortKey sortKey : sortKeys) {
             Function<Document, Object> accessor;
             String field = null;
-            if (sortKey.isExpression()) {
+            if (sortKey.expression() instanceof Map<?, ?> expression
+                && expression.containsKey(TextSearchSupport.SCORE_FUNCTION)) {
+                accessor = cachedScore(filterBuilder.bindSearchScore(Objects.requireNonNull(entity),
+                    expression.get(TextSearchSupport.SCORE_FUNCTION), params, namedParameters));
+                if (searchScore == null) {
+                    searchScore = accessor;
+                }
+            } else if (defaultScore != null && (TextSearchSupport.SCORE_FUNCTION.equals(sortKey.field())
+                || TextSearchSupport.SCORE_ALIAS.equals(sortKey.field()))) {
+                accessor = defaultScore;
+            } else if (sortKey.isExpression()) {
                 RuntimePersistentEntity<?> rootEntity = Objects.requireNonNull(entity,
                     "An expression sort requires a root entity");
                 Object expressionTree = Objects.requireNonNull(sortKey.expression(),
@@ -104,7 +145,34 @@ public final class NitriteSortPlan {
             }
             keys.add(new Key(field, accessor, sortKey.ascending(), sortKey.nullOrdering()));
         }
-        return new NitriteSortPlan(keys, nativelySortable);
+        if (defaultScore != null) {
+            if (keys.isEmpty()) {
+                keys.add(new Key(null, defaultScore, false, Sort.Order.NullOrdering.NONE));
+            }
+            var identity = Objects.requireNonNull(entity).getIdentity();
+            if (identity != null) {
+                String identityField = entityMapper.normalizeFieldName(identity.getName(), entity);
+                keys.add(new Key(null, document -> document.get(identityField), true,
+                    Sort.Order.NullOrdering.NONE));
+            }
+            keys.add(new Key(null, Document::getId, true, Sort.Order.NullOrdering.NONE));
+            return new NitriteSortPlan(keys, false, searchScore == null ? defaultScore : searchScore);
+        }
+        return new NitriteSortPlan(keys, nativelySortable, null);
+    }
+
+    private static Function<Document, Object> cachedScore(ToDoubleFunction<Document> scorer) {
+        IdentityHashMap<Document, Double> scores = new IdentityHashMap<>();
+        return document -> scores.computeIfAbsent(document, scorer::applyAsDouble);
+    }
+
+    /**
+     * Returns the score carried by a hit, using the first explicit score expression when ordered by one.
+     * @param document the scored document
+     * @return its relevance score
+     */
+    public double score(Document document) {
+        return (Double) Objects.requireNonNull(searchScore).apply(document);
     }
 
     /**

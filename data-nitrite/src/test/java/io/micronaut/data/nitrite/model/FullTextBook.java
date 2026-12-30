@@ -18,10 +18,18 @@ package io.micronaut.data.nitrite.model;
 import io.micronaut.data.annotation.GeneratedValue;
 import io.micronaut.data.annotation.Id;
 import io.micronaut.data.annotation.MappedEntity;
+import io.micronaut.data.annotation.event.PostLoad;
+import io.micronaut.data.annotation.search.SearchField;
+import io.micronaut.data.annotation.search.Searchable;
 import io.micronaut.data.nitrite.annotation.FullTextIndex;
 
+import java.util.concurrent.atomic.AtomicInteger;
+
 @MappedEntity
+@Searchable
 public class FullTextBook {
+
+    private static final AtomicInteger LOAD_COUNT = new AtomicInteger();
 
     @Id
     @GeneratedValue
@@ -30,7 +38,17 @@ public class FullTextBook {
     private String title;
 
     @FullTextIndex
+    @SearchField
     private String description;
+
+    @PostLoad
+    public void recordLoad() {
+        LOAD_COUNT.incrementAndGet();
+    }
+
+    public static int takeLoadCount() {
+        return LOAD_COUNT.getAndSet(0);
+    }
 
     public FullTextBook() {
     }

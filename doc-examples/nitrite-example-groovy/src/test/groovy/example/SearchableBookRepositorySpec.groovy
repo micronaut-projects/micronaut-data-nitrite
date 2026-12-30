@@ -1,6 +1,7 @@
 package example
 
 import io.micronaut.data.model.Pageable
+import io.micronaut.data.model.search.SearchQuery
 import io.micronaut.test.extensions.spock.annotation.MicronautTest
 import jakarta.inject.Inject
 import spock.lang.Specification
@@ -21,6 +22,7 @@ class SearchableBookRepositorySpec extends Specification {
         def prefix = repository.findByTitleSearchPrefix("prog")
         def first = repository.search("programming", Pageable.from(0, 1))
         def second = repository.search("programming", Pageable.from(1, 1))
+        def titleOnly = repository.search(SearchQuery.builder("rust").fields("title").build())
 
         then:
         phrase.results()*.entity()*.title == ["Systems Handbook"]
@@ -29,6 +31,8 @@ class SearchableBookRepositorySpec extends Specification {
         first.results()*.entity()*.title == ["Rust Programming"]
         second.results()*.entity()*.title == ["Systems Handbook"]
         first.results().first().score().value() > second.results().first().score().value()
+        titleOnly.totalHits() == 1
+        titleOnly.results()*.entity()*.title == ["Rust Programming"]
     }
     // end::search-usage[]
 }

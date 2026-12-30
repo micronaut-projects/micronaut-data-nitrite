@@ -13,14 +13,21 @@ snippet::example.SearchableBookRepository[project-base="doc-examples/nitrite-exa
 
 With an unsorted `Pageable`, Nitrite ranks the full set of matches before selecting a page.
 `SearchResults` exposes the scored hits on that page and the total number of matches.
+Use `SearchQuery.builder("rust").fields("title").build()` to search only the title. The example
+returns _Rust Programming_ and excludes _Systems Handbook_, where the term appears in the description.
 
 snippet::example.SearchableBookRepositorySpec[project-base="doc-examples/nitrite-example", source="test", tags="search-usage", indent="0"]
 
-The portable search string also accepts whole words, quoted phrases, field scoping, negation, and
-`OR` alternatives. Nitrite uses the available indexes to narrow eligible queries and checks the
-remaining conditions against the documents. When the necessary indexes are absent, it scans the
-documents directly.
+The portable search string accepts whole words, quoted phrases, negation, and `OR` alternatives.
+Each alternative needs a positive term, so a query such as `-rust` returns no hits. In prefix mode,
+negated terms match whole words.
+
+Nitrite uses available full-text indexes to narrow eligible queries and checks the remaining
+conditions against the documents. It scans the documents directly when the necessary indexes are
+absent. Portable search assumes the default English tokenizer on indexed search fields. A custom
+tokenizer that omits additional words can cause portable searches to miss matches.
 
 Nitrite's portable search does not support stemming, fuzzy matching, highlighting, query-time
 boosts, minimum score thresholds, language overrides, or vector or hybrid search. Use
 <<nitriteIndexes, Automated Index Creation>> for Nitrite's native JSON `$text` filter.
+For native queries that return scored hits, relevance comes from the first positive `$text` clause.

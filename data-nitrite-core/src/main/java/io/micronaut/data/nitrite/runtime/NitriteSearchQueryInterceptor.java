@@ -21,6 +21,7 @@ import io.micronaut.aop.MethodInterceptor;
 import io.micronaut.aop.MethodInvocationContext;
 import io.micronaut.core.annotation.Internal;
 import io.micronaut.core.annotation.Nullable;
+import io.micronaut.core.annotation.Order;
 import io.micronaut.data.annotation.search.HybridSearchMethod;
 import io.micronaut.data.model.search.SearchCapability;
 import io.micronaut.data.model.search.SearchQuery;
@@ -37,6 +38,7 @@ import java.util.Arrays;
  */
 @InterceptorBean(NitriteRepository.class)
 @Internal
+@Order(-100)
 final class NitriteSearchQueryInterceptor implements MethodInterceptor<Object, Object> {
     private final DataConversionService conversionService;
 

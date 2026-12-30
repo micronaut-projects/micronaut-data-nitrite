@@ -18,6 +18,8 @@ package io.micronaut.data.nitrite.repository;
 import io.micronaut.data.nitrite.annotation.NitriteRepository;
 import io.micronaut.data.nitrite.model.FullTextBook;
 import io.micronaut.data.annotation.Query;
+import io.micronaut.data.model.Pageable;
+import io.micronaut.data.model.search.SearchResults;
 import io.micronaut.data.repository.CrudRepository;
 
 import java.util.List;
@@ -27,4 +29,6 @@ public interface FullTextBookRepository extends CrudRepository<FullTextBook, Str
 
     @Query("{\"description\": {\"$text\": :text}}")
     List<FullTextBook> searchByDescription(String text);
+
+    SearchResults<FullTextBook> searchByDescriptionSearch(String term, Pageable pageable);
 }

@@ -959,11 +959,12 @@ public final class DefaultNitriteRepositoryOperations extends AbstractRepository
         NitritePreparedQuery<T, R> prepared = getNitritePreparedQuery(q);
         if (SearchResults.class.isAssignableFrom(q.getResultType())) {
             NitriteFilterAST.SearchNode match = NitriteFilterAST.scoredSearch(prepared.getCompiledFilter());
-            NitriteTextSearch search = match == null ? null : match.bindSearch(
-                ensureJsonParamsForFilter(prepared.getFilterMap(), q.getParameterArray(), buildJsonParameterValues(q)),
-                buildNamedParameterValues(q));
+            Object[] params = ensureJsonParamsForFilter(prepared.getFilterMap(), q.getParameterArray(), buildJsonParameterValues(q));
+            Map<String, Object> namedParameters = buildNamedParameterValues(q);
+            NitriteTextSearch search = match == null ? null : match.bindSearch(params, namedParameters);
             @SuppressWarnings("unchecked")
-            R results = (R) queryExecutor.findSearchResults(q, prepared, search, match == null ? List.of() : match.fields());
+            R results = (R) queryExecutor.findSearchResults(prepared, search, match == null ? List.of() : match.fields(),
+                params, namedParameters);
             return results;
         }
         R result = queryExecutor.findOne(q, prepared);

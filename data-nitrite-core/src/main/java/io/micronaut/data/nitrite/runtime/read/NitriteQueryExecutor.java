@@ -30,10 +30,8 @@ import io.micronaut.data.exceptions.OptimisticLockException;
 import io.micronaut.data.model.Limit;
 import io.micronaut.data.model.Pageable;
 import io.micronaut.data.model.PersistentPropertyPath;
-import io.micronaut.data.model.Sort;
 import io.micronaut.data.model.query.JoinPath;
 import io.micronaut.data.model.search.MatchMode;
-import io.micronaut.data.model.search.SearchQuery;
 import io.micronaut.data.model.search.SearchResult;
 import io.micronaut.data.model.search.SearchResults;
 import io.micronaut.data.model.runtime.PreparedQuery;
@@ -65,6 +63,8 @@ import org.dizitart.no2.collection.NitriteCollection;
 import org.dizitart.no2.collection.UpdateOptions;
 import org.dizitart.no2.common.RecordStream;
 import org.dizitart.no2.filters.Filter;
+import org.dizitart.no2.filters.LogicalFilter;
+import org.dizitart.no2.filters.TextFilter;
 
 import java.util.ArrayList;
 import java.util.Arrays;
@@ -294,95 +294,57 @@ public final class NitriteQueryExecutor {
     /**
      * Executes a full-text query and maps its matching entities to scored search results.
      *
-     * @param query the prepared query
      * @param nitriteQuery the Nitrite query
      * @param search the bound text search, if the stored query has a text match
      * @param fields the persisted search fields
+     * @param params positional parameters for sort expressions
+     * @param namedParameters named parameters for sort expressions
      * @param <T> the entity type
      * @return the scored search results
      */
-    public <T> SearchResults<T> findSearchResults(PreparedQuery<T, ?> query, NitritePreparedQuery<T, ?> nitriteQuery,
-                                                 @Nullable NitriteTextSearch search, List<String> fields) {
-        RuntimePersistentEntity<T> entity = (RuntimePersistentEntity<T>) entityFactory.apply(query.getRootEntity());
-        NitriteCollection collection = collectionFactory.apply(query.getRootEntity());
-        helper.logFind(collection.getName(), nitriteQuery.getNitriteFilter());
-        NitriteTextSearch scoring = search == null
-            ? new NitriteTextSearch(searchText(query.getParameterArray()), MatchMode.ANY) : search;
-        List<ScoredDocument<T>> documents = collection.find(nitriteQuery.getNitriteFilter()).toList().stream()
-            .map(document -> {
-                T value = Objects.requireNonNull(entityMapper.fromDocument(document, query.getRootEntity()));
-                return new ScoredDocument<>(document, value, scoring.score(document, entity, fields));
-            })
-            .sorted((left, right) -> compareSearchResults(left, right, query.getSort(), entity))
-            .toList();
+    public <T> SearchResults<T> findSearchResults(NitritePreparedQuery<T, ?> nitriteQuery,
+                                                  @Nullable NitriteTextSearch search, List<String> fields,
+                                                  Object[] params, Map<String, Object> namedParameters) {
+        Class<T> entityType = nitriteQuery.getRootEntity();
+        RuntimePersistentEntity<?> entity = entityFactory.apply(entityType);
+        NitriteCollection collection = collectionFactory.apply(entityType);
+        Filter filter = nitriteQuery.getNitriteFilter();
+        helper.logFind(collection.getName(), filter);
+        TextFilter nativeText = search == null ? nativeTextFilter(filter) : null;
+        NitriteTextSearch scoring = nativeText == null ? search
+            : new NitriteTextSearch(nativeText.getStringValue(), MatchMode.ANY);
+        List<String> scoreFields = nativeText == null ? fields : List.of(nativeText.getField());
+        NitriteSortPlan sortPlan = NitriteSortPlan.buildSearch(querySortKeys(nitriteQuery), entity, entityMapper,
+            filterBuilder, params, namedParameters,
+            document -> scoring == null ? 0 : scoring.score(document, entity, scoreFields));
+        List<Document> documents = sortPlan.apply(collection.find(filter).toList(), new FindOptions().collator());
         long totalHits = documents.size();
-        Pageable pageable = query.getPageable();
+        Pageable pageable = nitriteQuery.getPageable();
         int offset = (int) Math.min(pageable.getOffset(), totalHits);
         int limit = pageable.isUnpaged() ? documents.size() : pageable.getSize();
         List<SearchResult<T>> results = documents.stream()
             .skip(offset)
             .limit(limit)
-            .map(document -> SearchResult.of(document.entity(), new Score(document.score())))
+            .map(document -> SearchResult.of(Objects.requireNonNull(entityMapper.fromDocument(document, entityType)),
+                new Score(sortPlan.score(document))))
             .toList();
+        fetchJoins(results.stream().map(SearchResult::entity).toList(), nitriteQuery);
         return SearchResults.of(results, totalHits);
     }
 
-    private static String searchText(Object[] parameters) {
-        if (parameters != null) {
-            for (Object parameter : parameters) {
-                if (parameter instanceof SearchQuery query) {
-                    return query.getQuery();
+    private static @Nullable TextFilter nativeTextFilter(Filter filter) {
+        if (filter instanceof TextFilter text) {
+            return text;
+        }
+        if (filter instanceof LogicalFilter logical) {
+            for (Filter child : logical.getFilters()) {
+                TextFilter text = nativeTextFilter(child);
+                if (text != null) {
+                    return text;
                 }
-                if (parameter instanceof String query) {
-                    return query;
-                }
             }
         }
-        return "";
-    }
-
-    private static <T> int compareSearchResults(ScoredDocument<T> left, ScoredDocument<T> right, Sort sort,
-                                                 RuntimePersistentEntity<T> entity) {
-        if (!sort.isSorted()) {
-            int scoreOrder = Double.compare(right.score(), left.score());
-            if (scoreOrder != 0) {
-                return scoreOrder;
-            }
-        }
-        for (Sort.Order order : sort.getOrderBy()) {
-            var property = entity.getPropertyByName(order.getProperty());
-            String field = property == null ? order.getProperty() : property.getPersistedName();
-            int compared = compareValues(left.document().get(field), right.document().get(field));
-            if (compared != 0) {
-                return order.isAscending() ? compared : -compared;
-            }
-        }
-        RuntimePersistentProperty<T> identity = entity.getIdentity();
-        if (identity != null) {
-            String field = identity.getPersistedName();
-            int byIdentity = compareValues(left.document().get(field), right.document().get(field));
-            if (byIdentity != 0) {
-                return byIdentity;
-            }
-        }
-        return left.document().getId().compareTo(right.document().getId());
-    }
-
-    @SuppressWarnings({"rawtypes", "unchecked"})
-    private static int compareValues(Object left, Object right) {
-        if (Objects.equals(left, right)) {
-            return 0;
-        }
-        if (left == null) {
-            return -1;
-        }
-        if (right == null) {
-            return 1;
-        }
-        if (left instanceof Comparable comparable && left.getClass().isInstance(right)) {
-            return comparable.compareTo(right);
-        }
-        return left.toString().compareTo(right.toString());
+        return null;
     }
 
     private <R> @Nullable R updateResult(PreparedQuery<?, R> q, NitritePreparedQuery<?, R> nq) {
@@ -464,7 +426,7 @@ public final class NitriteQueryExecutor {
         return results;
     }
 
-    private <R> void fetchJoins(List<R> results, NitritePreparedQuery<?, R> nq) {
+    private <R> void fetchJoins(List<R> results, NitritePreparedQuery<?, ?> nq) {
         Set<JoinPath> joinPaths = nq.getJoinPaths();
         if (joinPaths != null && !joinPaths.isEmpty()) {
             joinFetcher.fetch(results, joinPaths, nq.getRootEntity());
@@ -1214,6 +1176,4 @@ public final class NitriteQueryExecutor {
     private record AggregationCall(String function, String field) {
     }
 
-    private record ScoredDocument<T>(Document document, T entity, double score) {
-    }
 }

@@ -22,6 +22,7 @@ import io.micronaut.data.model.search.MatchMode;
 import io.micronaut.data.nitrite.runtime.query.NitriteTextSearch;
 import org.dizitart.no2.collection.Document;
 import org.dizitart.no2.filters.Filter;
+import org.dizitart.no2.filters.TextFilter;
 
 import java.util.ArrayList;
 import java.util.List;
@@ -88,6 +89,21 @@ public sealed interface NitriteFilterAST extends CompiledNitriteFilter {
         return null;
     }
 
+    private static Filter andFilters(List<Filter> filters) {
+        if (filters.isEmpty()) {
+            return Filter.ALL;
+        }
+        for (int i = 1; i < filters.size(); i++) {
+            if (filters.get(i) instanceof TextFilter) {
+                // AndFilter's constructor requires TextFilter first. NitriteFind.preserveTextSort
+                // also checks that position when adding the document ID tie-breaker.
+                filters.addFirst(filters.remove(i));
+                break;
+            }
+        }
+        return filters.size() == 1 ? filters.getFirst() : Filter.and(filters.toArray(Filter[]::new));
+    }
+
     /**
      * Logical AND of multiple filters.
      *
@@ -108,10 +124,7 @@ public sealed interface NitriteFilterAST extends CompiledNitriteFilter {
                     results.add(f);
                 }
             }
-            if (results.isEmpty()) {
-                return Filter.ALL;
-            }
-            return results.size() == 1 ? results.getFirst() : Filter.and(results.toArray(new Filter[0]));
+            return andFilters(results);
         }
     }
 
@@ -218,10 +231,7 @@ public sealed interface NitriteFilterAST extends CompiledNitriteFilter {
                     results.add(f);
                 }
             }
-            if (results.isEmpty()) {
-                return Filter.ALL;
-            }
-            return results.size() == 1 ? results.getFirst() : Filter.and(results.toArray(new Filter[0]));
+            return andFilters(results);
         }
     }
 

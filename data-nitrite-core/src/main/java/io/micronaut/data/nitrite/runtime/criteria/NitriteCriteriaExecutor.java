@@ -35,23 +35,14 @@ import io.micronaut.data.model.jpa.criteria.PersistentPropertyPath;
 import io.micronaut.data.model.jpa.criteria.impl.AbstractPersistentEntityCriteriaDelete;
 import io.micronaut.data.model.jpa.criteria.impl.AbstractPersistentEntityCriteriaQuery;
 import io.micronaut.data.model.jpa.criteria.impl.AbstractPersistentEntityCriteriaUpdate;
-import io.micronaut.data.model.jpa.criteria.impl.CriteriaUtils;
-import io.micronaut.data.model.jpa.criteria.impl.expression.FunctionExpression;
-import io.micronaut.data.model.jpa.criteria.impl.expression.LiteralExpression;
-import io.micronaut.data.model.jpa.criteria.impl.predicate.ConjunctionPredicate;
-import io.micronaut.data.model.jpa.criteria.impl.predicate.DisjunctionPredicate;
-import io.micronaut.data.model.jpa.criteria.impl.predicate.NegatedPredicate;
 import io.micronaut.data.model.query.BindingParameter;
 import io.micronaut.data.model.query.JoinPath;
-import io.micronaut.data.model.search.MatchMode;
 import io.micronaut.data.model.query.builder.QueryBuilder;
 import io.micronaut.data.model.query.builder.QueryParameterBinding;
 import io.micronaut.data.model.query.builder.QueryResult;
 import io.micronaut.data.model.runtime.RuntimeAssociation;
 import io.micronaut.data.model.runtime.RuntimePersistentEntity;
 import io.micronaut.data.model.runtime.RuntimePersistentProperty;
-import io.micronaut.data.model.search.TextSearchSupport;
-import io.micronaut.data.model.jpa.criteria.impl.predicate.TextMatchPredicate;
 import io.micronaut.data.nitrite.model.query.NitriteQueryOperators;
 import io.micronaut.data.nitrite.model.query.builder.NitriteQueryBuilder;
 import io.micronaut.data.nitrite.model.query.builder.NitriteRuntimeFilter;
@@ -65,6 +56,8 @@ import io.micronaut.data.nitrite.runtime.query.NitriteFilterBuilder;
 import io.micronaut.data.nitrite.runtime.query.NitriteFilterUtils;
 import io.micronaut.data.nitrite.runtime.query.NitriteQueryParser;
 import io.micronaut.data.nitrite.runtime.query.NitriteTextSearch;
+import io.micronaut.data.nitrite.runtime.query.ast.CompiledNitriteFilter;
+import io.micronaut.data.nitrite.runtime.query.ast.NitriteFilterAST;
 import io.micronaut.data.nitrite.runtime.read.CollectionAggregator;
 import io.micronaut.data.nitrite.runtime.read.CollectionProjectionMapper;
 import io.micronaut.data.nitrite.runtime.read.CursorWindow;
@@ -76,7 +69,6 @@ import jakarta.persistence.criteria.CriteriaDelete;
 import jakarta.persistence.criteria.CriteriaQuery;
 import jakarta.persistence.criteria.CriteriaUpdate;
 import jakarta.persistence.criteria.From;
-import jakarta.persistence.criteria.Predicate;
 import jakarta.persistence.criteria.Selection;
 import org.dizitart.no2.collection.Document;
 import org.dizitart.no2.collection.DocumentCursor;
@@ -98,6 +90,7 @@ import java.util.Optional;
 import java.util.Set;
 import java.util.stream.Collectors;
 import java.util.function.Function;
+import java.util.function.ToDoubleFunction;
 
 /**
  * Helper class to execute Criteria queries for Nitrite.
@@ -184,24 +177,16 @@ public final class NitriteCriteriaExecutor {
         }
 
         if (SearchResults.class.isAssignableFrom(resultType)) {
-            DocumentRead searchRead = readDocuments(plan, plan.projectedFields().isEmpty() || plan.innerJoin());
-            TextMatchPredicate match = textMatch(query.getRestriction());
-            NitriteTextSearch search = new NitriteTextSearch(searchText(match), match == null ? MatchMode.ANY : match.getMode());
-            List<String> fields = match == null ? List.of() : match.getFields().stream()
-                .map(field -> CriteriaUtils.requireProperty(field).getPropertyPath().getProperty().getPersistedName())
-                .toList();
-            List<SearchResult<Object>> results = new ArrayList<>(searchRead.documents().stream()
+            DocumentRead searchRead = readDocuments(plan, plan.innerJoin());
+            List<Document> documents = searchRead.documents();
+            NitriteSortPlan sortPlan = Objects.requireNonNull(plan.sortPlan());
+            List<SearchResult<Object>> page = applyWindow(documents, plan.window().offset(), plan.window().limit()).stream()
                 .map(document -> SearchResult.<Object>of(
                     Objects.requireNonNull(entityMapper.fromDocument(document, plan.entityType())),
-                    new Score(search.score(document, plan.persistentEntity(), fields))))
-                .toList());
-            if (!query.getOrderList().isEmpty()
-                && query.getOrderList().getFirst().getExpression() instanceof FunctionExpression<?> function
-                && TextSearchSupport.SCORE_FUNCTION.equalsIgnoreCase(function.getName())) {
-                results.sort((left, right) -> Double.compare(right.score().value(), left.score().value()));
-            }
-            List<SearchResult<Object>> page = applyWindow(results, plan.window().offset(), plan.window().limit());
-            return conversionService.convertRequired(SearchResults.of(page, results.size()), resultType);
+                    new Score(sortPlan.score(document))))
+                .toList();
+            fetchRemainingJoins(page.stream().map(SearchResult::entity).toList(), plan, searchRead.nativeJoinPaths());
+            return conversionService.convertRequired(SearchResults.of(page, documents.size()), resultType);
         }
 
         DocumentRead read = readDocuments(plan, plan.projectedFields().isEmpty() || plan.innerJoin());
@@ -215,43 +200,14 @@ public final class NitriteCriteriaExecutor {
         return result;
     }
 
-    private static @Nullable String searchText(@Nullable TextMatchPredicate match) {
-        if (match != null && match.getQuery() instanceof BindingParameter parameter) {
-            return Objects.toString(parameter.bind(BindingParameter.BindingContext.create()).getValue(), null);
+    private static ToDoubleFunction<Document> criteriaScorer(CompiledNitriteFilter filter, Object[] params,
+                                                              RuntimePersistentEntity<?> entity) {
+        NitriteFilterAST.SearchNode match = NitriteFilterAST.scoredSearch(filter);
+        if (match == null) {
+            return document -> 0;
         }
-        if (match != null && match.getQuery() instanceof LiteralExpression<?> literal) {
-            return Objects.toString(literal.getValue(), null);
-        }
-        return null;
-    }
-
-    private static @Nullable TextMatchPredicate textMatch(@Nullable Predicate predicate) {
-        if (predicate instanceof TextMatchPredicate match) {
-            return match;
-        }
-        if (predicate instanceof ConjunctionPredicate conjunction) {
-            for (var child : conjunction.getPredicates()) {
-                if (child instanceof Predicate childPredicate) {
-                    TextMatchPredicate match = textMatch(childPredicate);
-                    if (match != null) {
-                        return match;
-                    }
-                }
-            }
-        } else if (predicate instanceof DisjunctionPredicate disjunction) {
-            for (var child : disjunction.getPredicates()) {
-                if (child instanceof Predicate childPredicate) {
-                    TextMatchPredicate match = textMatch(childPredicate);
-                    if (match != null) {
-                        return match;
-                    }
-                }
-            }
-        } else if (predicate instanceof NegatedPredicate negated
-            && negated.getNegated() instanceof Predicate childPredicate) {
-            return textMatch(childPredicate);
-        }
-        return null;
+        NitriteTextSearch search = match.bindSearch(params, Map.of());
+        return document -> search.score(document, entity, match.fields());
     }
 
     /**
@@ -314,12 +270,13 @@ public final class NitriteCriteriaExecutor {
         QueryBuilder.SelectQueryDefinition definition = persistentQuery.toSelectQueryDefinition();
         NitriteRuntimeFilter runtimeFilter = tryBuildRuntimeFilter(persistentQuery);
         Set<JoinPath> joinPaths;
-        Filter filter;
         FindOptions options;
         Window window;
         List<String> projectedFields;
         boolean distinct;
-        NitriteSortPlan sortPlan;
+        List<NitriteSortKey> sortKeys;
+        @Nullable Map<String, Object> filterMap;
+        Object[] params;
         Object parsedQuery = null;
         String queryString = null;
 
@@ -328,10 +285,10 @@ public final class NitriteCriteriaExecutor {
             projectedFields = queryParser.extractProjectionFields(runtimeFilter.projection());
             distinct = definition.isDistinct() && !projectedFields.isEmpty();
             boolean windowOnFind = !hasInnerJoin(joinPaths) && !distinct && !searchResults;
-            filter = buildFilterFromRuntimeFilter(runtimeFilter, entityType);
+            filterMap = runtimeFilter.filter();
+            params = paramsOf(runtimeFilter.parameterBindings());
             options = buildFindOptionsFromRuntimeFilter(runtimeFilter, offset, limit, windowOnFind);
-            sortPlan = applySort(options, runtimeFilter.sort(), persistentEntity,
-                paramsOf(runtimeFilter.parameterBindings()));
+            sortKeys = runtimeFilter.sort();
             window = runtimeFilterWindow(runtimeFilter, offset, limit);
         } else {
             QueryResult queryResult = Objects.requireNonNull(
@@ -343,12 +300,17 @@ public final class NitriteCriteriaExecutor {
             projectedFields = queryParser.extractProjectionFields(parsedQuery);
             distinct = definition.isDistinct() && !projectedFields.isEmpty();
             boolean windowOnFind = !hasInnerJoin(joinPaths) && !distinct && !searchResults;
-            filter = buildFilterFromQueryResult(queryResult, entityType, parsedQuery);
+            filterMap = parsedQuery == null ? Map.of() : queryParser.extractFilterMap(parsedQuery);
+            params = paramsOf(queryResult.getParameterBindings());
             options = buildFindOptions(offset, limit, parsedQuery, windowOnFind);
-            sortPlan = applySort(options, sortKeysOf(parsedQuery), persistentEntity,
-                paramsOf(queryResult.getParameterBindings()));
+            sortKeys = sortKeysOf(parsedQuery);
             window = pipelineWindow(parsedQuery, offset, limit);
         }
+
+        CompiledNitriteFilter compiledFilter = filterBuilder.compile(persistentEntity, filterMap);
+        Filter filter = compiledFilter.bind(params, Map.of());
+        ToDoubleFunction<Document> scorer = searchResults ? criteriaScorer(compiledFilter, params, persistentEntity) : null;
+        NitriteSortPlan sortPlan = applySort(options, sortKeys, persistentEntity, params, scorer);
 
         // A sorted find is issued unbounded and bounded while its cursor is read: see CursorWindow.
         // Taking the bound off here rather than in readDocuments keeps that a property of the plan,
@@ -385,7 +347,10 @@ public final class NitriteCriteriaExecutor {
     private @Nullable NitriteSortPlan applySort(FindOptions options,
                                                 List<NitriteSortKey> sortKeys,
                                                 RuntimePersistentEntity<?> persistentEntity,
-                                                Object[] params) {
+                                                Object[] params, @Nullable ToDoubleFunction<Document> scorer) {
+        if (scorer != null) {
+            return NitriteSortPlan.buildSearch(sortKeys, persistentEntity, entityMapper, filterBuilder, params, Map.of(), scorer);
+        }
         NitriteSortPlan sortPlan = NitriteSortPlan.build(
             sortKeys, persistentEntity, entityMapper, filterBuilder, params, Map.of());
         if (sortPlan.isNativelySortable()) {
@@ -445,11 +410,15 @@ public final class NitriteCriteriaExecutor {
             documents = plan.sortPlan().apply(documents, plan.options().collator());
         }
         if (plan.innerJoin()) {
-            documents = nativeJoin == null
-                ? restrictToInnerJoins(documents, plan.joinPaths(), plan.entityType())
-                : documents.stream()
+            if (nativeJoin != null) {
+                documents = documents.stream()
                     .filter(document -> hasNativeJoinValue(document, nativeJoin.targetField()))
                     .toList();
+            } else if (SearchResults.class.isAssignableFrom(plan.resultType())) {
+                documents = documents.stream().filter(document -> joinFetcher.matchesInnerJoins(document, plan.joinPaths())).toList();
+            } else {
+                documents = restrictToInnerJoins(documents, plan.joinPaths(), plan.entityType());
+            }
         }
         if (plan.distinct()) {
             documents = distinctWindow(documents, plan);
@@ -594,8 +563,7 @@ public final class NitriteCriteriaExecutor {
             associationPath.add(association);
             Association[] associations = associationPath.toArray(new Association[0]);
             String path = associationPath.stream().map(Association::getName).collect(Collectors.joining("."));
-            // The declared join type is carried on the path, not discarded: an INNER join has to
-            // restrict the result set, while the FETCH types a @Join annotation produces only load.
+            // The declared join type determines whether a missing association excludes the root.
             joinPaths.add(new JoinPath(path, associations, resolveJoinType(join), null));
             collectExplicitJoinPaths(
                 join, association.getAssociatedEntity(), associationPath, joinPaths);
@@ -677,14 +645,14 @@ public final class NitriteCriteriaExecutor {
     }
 
     private static boolean hasInnerJoin(Set<JoinPath> joinPaths) {
-        return joinPaths.stream().anyMatch(joinPath -> joinPath.getJoinType() == Join.Type.INNER);
+        return joinPaths.stream().anyMatch(JoinFetcher::isInnerJoin);
     }
 
     /**
      * Drops the documents that an INNER join excludes: a root whose joined association came back
      * empty did not match on the join. This runs on documents, before any offset/limit window or
      * count, because a root excluded by the join must not consume a slot in the page or be counted.
-     * Only INNER paths restrict - the fetch types load the association without filtering.
+     * Both INNER and INNER_FETCH paths restrict the roots.
      *
      * @param documents The documents matching the predicate
      * @param joinPaths The resolved join paths
@@ -693,7 +661,7 @@ public final class NitriteCriteriaExecutor {
      */
     private List<Document> restrictToInnerJoins(List<Document> documents, Set<JoinPath> joinPaths, Class<?> entityType) {
         List<JoinPath> innerPaths = joinPaths.stream()
-            .filter(joinPath -> joinPath.getJoinType() == Join.Type.INNER)
+            .filter(JoinFetcher::isInnerJoin)
             .toList();
         if (innerPaths.isEmpty() || documents.isEmpty()) {
             return documents;
@@ -844,19 +812,6 @@ public final class NitriteCriteriaExecutor {
             return null;
         }
         return nitriteQueryBuilder.buildRuntimeFilter(query.toSelectQueryDefinition());
-    }
-
-    private Filter buildFilterFromRuntimeFilter(NitriteRuntimeFilter runtimeFilter, Class<?> entityType) {
-        Map<String, Object> filterMap = runtimeFilter.filter();
-        if (filterMap.isEmpty()) {
-            return Filter.ALL;
-        }
-        List<QueryParameterBinding> bindings = runtimeFilter.parameterBindings();
-        Object[] params = new Object[bindings.size()];
-        for (int i = 0; i < bindings.size(); i++) {
-            params[i] = bindings.get(i).getValue();
-        }
-        return filterBuilder.buildFilterFromJson(entityFactory.apply(entityType), filterMap, params, Map.of());
     }
 
     /**

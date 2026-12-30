@@ -13,6 +13,7 @@ rootProject.name = 'data-nitrite-parent'
 
 dependencyResolutionManagement {
     repositories {
+        // Published Micronaut Data snapshots take precedence over locally published snapshots for CI consistency.
         maven {
             url = uri('https://central.sonatype.com/repository/maven-snapshots/')
             mavenContent {

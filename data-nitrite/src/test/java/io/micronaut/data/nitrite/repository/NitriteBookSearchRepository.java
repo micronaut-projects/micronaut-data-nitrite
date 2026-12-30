@@ -38,4 +38,9 @@ public interface NitriteBookSearchRepository extends BookSearchRepository {
         {"title": {"$text": :term}}
         """)
     SearchResults<Book> searchByNativeTitle(String term);
+
+    @Query("""
+        {"author": :author, "title": {"$text": :term}}
+        """)
+    SearchResults<Book> searchByNativeAuthorAndTitle(String author, String term);
 }

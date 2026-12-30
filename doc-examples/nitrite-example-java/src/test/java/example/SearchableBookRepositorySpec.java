@@ -1,6 +1,7 @@
 package example;
 
 import io.micronaut.data.model.Pageable;
+import io.micronaut.data.model.search.SearchQuery;
 import io.micronaut.test.extensions.junit5.annotation.MicronautTest;
 import jakarta.inject.Inject;
 import org.junit.jupiter.api.Test;
@@ -32,6 +33,10 @@ class SearchableBookRepositorySpec {
         assertEquals("Rust Programming", first.results().getFirst().entity().title());
         assertEquals("Systems Handbook", second.results().getFirst().entity().title());
         assertTrue(first.results().getFirst().score().value() > second.results().getFirst().score().value());
+
+        var titleOnly = repository.search(SearchQuery.builder("rust").fields("title").build());
+        assertEquals(1, titleOnly.totalHits());
+        assertEquals("Rust Programming", titleOnly.results().getFirst().entity().title());
     }
     // end::search-usage[]
 }

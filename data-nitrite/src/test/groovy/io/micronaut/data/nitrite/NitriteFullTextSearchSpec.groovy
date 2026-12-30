@@ -15,8 +15,16 @@
  */
 package io.micronaut.data.nitrite
 
+import io.micronaut.core.convert.ConversionService
+import io.micronaut.data.model.Pageable
+import io.micronaut.data.model.runtime.RuntimeEntityRegistry
+import io.micronaut.data.model.search.MatchMode
+import io.micronaut.data.model.search.SearchResults
+import io.micronaut.data.nitrite.operations.NitriteRepositoryOperations
 import io.micronaut.data.nitrite.repository.FullTextBookRepository
 import io.micronaut.data.nitrite.model.FullTextBook
+import io.micronaut.data.nitrite.runtime.mapping.NitriteEntityMapper
+import io.micronaut.data.nitrite.runtime.query.NitriteFilterBuilder
 import io.micronaut.test.extensions.spock.annotation.MicronautTest
 import jakarta.inject.Inject
 import org.dizitart.no2.Nitrite
@@ -30,6 +38,12 @@ class NitriteFullTextSearchSpec extends Specification {
 
     @Inject
     Nitrite nitrite
+
+    @Inject
+    RuntimeEntityRegistry runtimeEntityRegistry
+
+    @Inject
+    NitriteRepositoryOperations operations
 
     def cleanup() {
         bookRepository.deleteAll()
@@ -56,5 +70,56 @@ class NitriteFullTextSearchSpec extends Specification {
 
         then:
         results*.title == ["NYC Guide"]
+    }
+
+    void "scored searches fire post-load only for the selected page"() {
+        given:
+        bookRepository.saveAll([
+            new FullTextBook("First", "systems programming"),
+            new FullTextBook("Second", "programming"),
+            new FullTextBook("Third", "programming")
+        ])
+        def cb = operations.criteriaBuilder
+        def query = cb.createQuery(SearchResults)
+        def book = query.from(FullTextBook)
+        query.where(cb.textMatch(book.get("description"), cb.literal("systems programming"), MatchMode.ANY))
+        query.limit(1)
+        FullTextBook.takeLoadCount()
+
+        when:
+        def prepared = bookRepository.searchByDescriptionSearch("systems programming", Pageable.from(0, 1))
+
+        then:
+        prepared.results()*.entity()*.title == ["First"]
+        prepared.totalHits() == 3
+        FullTextBook.takeLoadCount() == 1
+
+        when:
+        def criteria = operations.findOne(query)
+
+        then:
+        criteria.results()*.entity()*.title == ["First"]
+        criteria.totalHits() == 3
+        FullTextBook.takeLoadCount() == 1
+    }
+
+    void "compilation rejects malformed search clauses"() {
+        given:
+        def mapper = new NitriteEntityMapper(ConversionService.SHARED, null, runtimeEntityRegistry)
+        def builder = new NitriteFilterBuilder(mapper)
+        def entity = runtimeEntityRegistry.getEntity(FullTextBook)
+
+        when:
+        builder.compile(entity, ['$search': clause])
+
+        then:
+        thrown(IllegalArgumentException)
+
+        where:
+        clause << [
+            [fields: ["description"], query: "programming"],
+            [fields: [], query: "programming", mode: "ANY"],
+            [fields: ["description"], mode: "ANY"]
+        ]
     }
 }

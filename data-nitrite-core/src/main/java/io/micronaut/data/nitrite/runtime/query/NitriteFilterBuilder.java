@@ -25,6 +25,7 @@ import io.micronaut.data.nitrite.runtime.mapping.NitriteEntityMapper;
 import io.micronaut.data.nitrite.runtime.query.ast.CompiledNitriteFilter;
 import io.micronaut.data.nitrite.runtime.query.ast.CompiledValue;
 import io.micronaut.data.nitrite.runtime.query.ast.NitriteFilterAST;
+import org.dizitart.no2.collection.Document;
 import org.dizitart.no2.filters.Filter;
 
 import java.util.ArrayList;
@@ -35,6 +36,7 @@ import java.util.Map;
 import java.util.Objects;
 import java.util.Set;
 import java.util.function.Function;
+import java.util.function.ToDoubleFunction;
 import java.util.regex.Pattern;
 
 import static io.micronaut.data.nitrite.model.query.NitriteQueryOperators.ALL;
@@ -149,7 +151,7 @@ public final class NitriteFilterBuilder {
      * @param filterObj the filter object map
      * @return the compiled filter
      */
-    public CompiledNitriteFilter compile(final RuntimePersistentEntity<?> entity, final Map<String, Object> filterObj) {
+    public CompiledNitriteFilter compile(final RuntimePersistentEntity<?> entity, @Nullable final Map<String, Object> filterObj) {
         if (filterObj == null || filterObj.isEmpty()) {
             return new NitriteFilterAST.AllNode();
         }
@@ -196,19 +198,34 @@ public final class NitriteFilterBuilder {
         };
     }
 
-    private @Nullable NitriteFilterAST compileSearchEntry(RuntimePersistentEntity<?> entity, @Nullable Object value) {
+    private NitriteFilterAST.SearchNode compileSearchEntry(RuntimePersistentEntity<?> entity, @Nullable Object value) {
         if (!(value instanceof Map<?, ?> map)
             || !(map.get("fields") instanceof List<?> fields)
-            || !(map.get("mode") instanceof String mode)) {
-            return null;
+            || fields.isEmpty()
+            || fields.stream().anyMatch(field -> !(field instanceof String name) || name.isBlank())
+            || !(map.get("mode") instanceof String mode)
+            || map.get("query") == null) {
+            throw new IllegalArgumentException("A $search clause requires non-empty fields, a query and a match mode");
         }
-        List<String> fieldNames = fields.stream().filter(String.class::isInstance).map(String.class::cast).toList();
-        if (fieldNames.isEmpty()) {
-            return null;
-        }
+        List<String> fieldNames = fields.stream().map(String.class::cast).toList();
         MatchMode matchMode = MatchMode.valueOf(mode);
         return new NitriteFilterAST.SearchNode(fieldNames, () -> indexedSearchFields.apply(entity.getIntrospection().getBeanType()),
             valueResolver.compileValue(map.get("query")), matchMode);
+    }
+
+    /**
+     * Binds a score expression encoded with the same operands as a text match.
+     * @param entity the root entity
+     * @param operand the search operand
+     * @param params positional parameters
+     * @param namedParameters named parameters
+     * @return the document scorer
+     */
+    public ToDoubleFunction<Document> bindSearchScore(RuntimePersistentEntity<?> entity, Object operand,
+                                                       Object[] params, Map<String, Object> namedParameters) {
+        NitriteFilterAST.SearchNode match = compileSearchEntry(entity, operand);
+        NitriteTextSearch search = match.bindSearch(params, namedParameters);
+        return document -> search.score(document, entity, match.fields());
     }
 
     private List<NitriteFilterAST> compileChildren(RuntimePersistentEntity<?> entity, List<?> children) {

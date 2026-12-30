@@ -1,11 +1,15 @@
 package io.micronaut.data.nitrite
 
 import io.micronaut.core.convert.ConversionService
+import io.micronaut.data.annotation.Join
 import io.micronaut.data.model.Pageable
 import io.micronaut.data.model.runtime.RuntimeEntityRegistry
 import io.micronaut.data.model.runtime.RuntimePersistentEntity
+import io.micronaut.data.model.search.MatchMode
+import io.micronaut.data.model.search.SearchResults
 import io.micronaut.data.nitrite.model.OneToManyChild
 import io.micronaut.data.nitrite.model.OneToManyParent
+import io.micronaut.data.nitrite.operations.NitriteRepositoryOperations
 import io.micronaut.data.nitrite.repository.NitriteComplexEntityRepository
 import io.micronaut.data.nitrite.repository.OneToManyChildRepository
 import io.micronaut.data.nitrite.repository.OneToManyParentRepository
@@ -35,10 +39,52 @@ class NitriteOneToManyFilterSpec extends Specification {
     @Inject
     NitriteComplexEntityRepository complexRepo
 
+    @Inject
+    NitriteRepositoryOperations operations
+
     def setup() {
         childRepo.deleteAll()
         parentRepo.deleteAll()
         complexRepo.deleteAll()
+    }
+
+    void "a prepared search fetches the declared to-many join for the selected hit"() {
+        given:
+        def first = parentRepo.save(new OneToManyParent("First", "Systems programming"))
+        def second = parentRepo.save(new OneToManyParent("Second", "Programming"))
+        childRepo.saveAll([new OneToManyChild("First child", first), new OneToManyChild("Second child", second)])
+
+        when:
+        def result = parentRepo.searchBySummarySearch("systems programming", Pageable.from(0, 1))
+
+        then:
+        result.totalHits() == 2
+        result.results()*.entity()*.name == ["First"]
+        result.results()[0].entity().children*.name == ["First child"]
+    }
+
+    void "nested #joinType joins restrict criteria search documents before the page window"() {
+        given:
+        parentRepo.save(new OneToManyParent("No children", "Systems programming"))
+        def parent = parentRepo.save(new OneToManyParent("With children", "Programming"))
+        childRepo.save(new OneToManyChild("Child", parent))
+        def cb = operations.criteriaBuilder
+        def query = cb.createQuery(SearchResults)
+        def root = query.from(OneToManyParent)
+        root.join("children", joinType).join("parent", joinType)
+        query.where(cb.textMatch(root.get("summary"), cb.literal("systems programming"), MatchMode.ANY))
+        query.limit(1)
+
+        when:
+        def result = operations.findOne(query)
+
+        then:
+        result.totalHits() == 1
+        result.results()*.entity()*.name == ["With children"]
+        result.results()[0].entity().children*.name == ["Child"]
+
+        where:
+        joinType << [Join.Type.INNER, Join.Type.INNER_FETCH]
     }
 
     void "test ONE_TO_MANY filtering (Parent.children.name)"() {
