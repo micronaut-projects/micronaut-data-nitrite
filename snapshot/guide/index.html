@@ -24,7 +24,7 @@
         }
     </script>
     <style type="text/css">
-        .lang-java { display: block }; .lang-python { display: block }; .lang-kotlin { display: block }; .lang-groovy { display: block }; .lang-scala { display: block }; 
+        
     </style>
 </head>
 
@@ -291,6 +291,24 @@ For Kotlin, add both dependencies to the <code>kapt</code> or <code>ksp</code> c
 </tr>
 </table>
 </div>
+<div class="openblock multi-language-text lang-scala">
+<div class="content">
+<div class="paragraph">
+<p>For Scala, set up the Micronaut compiler plugin as described in the <a href="https://micronaut-projects.github.io/micronaut-scala/1.0.0-M4/guide/#buildTools">Micronaut Scala guide</a>, and add <code>micronaut-data-document-processor</code> in the <code>compileOnly</code> scope. The compiler plugin runs the processors that it finds on the compile classpath, where <code>micronaut-data-nitrite</code> below already puts <code>micronaut-data-nitrite-core</code>. The processors also need their own runtime dependencies there. With Gradle, make the compile classpath include them:</p>
+</div>
+<div class="listingblock">
+<div class="content">
+<pre class="highlightjs highlight"><code class="language-groovy hljs" data-lang="groovy">configurations.compileClasspath.attributes {
+    attribute(Usage.USAGE_ATTRIBUTE, objects.named(Usage, Usage.JAVA_RUNTIME))
+    attribute(LibraryElements.LIBRARY_ELEMENTS_ATTRIBUTE, objects.named(LibraryElements, LibraryElements.JAR))
+}</code></pre>
+</div>
+</div>
+<div class="paragraph">
+<p>Without this, compilation fails with <code>Error initializing type visitor</code>. Also add <code>io.micronaut.scala:micronaut-runtime-scala</code> in the <code>runtimeOnly</code> scope, so that repository methods can return Scala collections.</p>
+</div>
+</div>
+</div>
 <div class="paragraph">
 <p><code>micronaut-data-nitrite-core</code> is needed on the annotation processor path: it carries the <code>NitriteQueryBuilder</code> that <a href="../api/io/micronaut/data/nitrite/annotation/NitriteRepository.html">@NitriteRepository</a> names, and Micronaut Data resolves that builder at compilation time. Without it, repository methods are compiled against the default JPQL query builder instead of into Nitrite filters, and Nitrite-specific features such as projections, association lookups and <code>$regex</code> queries are lost.</p>
 </div>
@@ -465,6 +483,30 @@ class Book {
 }</code></pre>
 </div>
 </div>
+<div class="listingblock multi-language-sample">
+<div class="content">
+<pre class="highlightjs highlight"><code class="language-scala hljs" data-lang="scala">import scala.compiletime.uninitialized
+
+@MappedEntity
+class Book(var title: String):
+
+  @Id
+  @GeneratedValue
+  var id: String = uninitialized</code></pre>
+</div>
+</div>
+<div class="admonitionblock note multi-language-text lang-scala">
+<table>
+<tr>
+<td class="icon">
+<i class="fa icon-note" title="Note"></i>
+</td>
+<td class="content">
+An entity can also be a case class. Declare a generated identity as a <code>var</code>, for example <code>@Id @GeneratedValue var id: String = null</code>, because Nitrite assigns it to the instance that you save.
+</td>
+</tr>
+</table>
+</div>
 </div>
 </div>
 <div class="sect1">
@@ -494,6 +536,13 @@ interface BookRepository extends CrudRepository&lt;Book, String&gt;, JpaSpecific
 }</code></pre>
 </div>
 </div>
+<div class="listingblock multi-language-sample">
+<div class="content">
+<pre class="highlightjs highlight"><code class="language-scala hljs" data-lang="scala">@NitriteRepository
+trait BookRepository extends CrudRepository[Book, String], JpaSpecificationExecutor[Book] {
+}</code></pre>
+</div>
+</div>
 <div class="paragraph">
 <p>You can now perform CRUD operations on the entity. The implementation is created at compilation time. To obtain a reference to it simply inject the bean:</p>
 </div>
@@ -518,6 +567,12 @@ interface BookRepository extends CrudRepository&lt;Book, String&gt;, JpaSpecific
 @Inject StudentRepository studentRepository</code></pre>
 </div>
 </div>
+<div class="listingblock multi-language-sample">
+<div class="content">
+<pre class="highlightjs highlight"><code class="language-scala hljs" data-lang="scala">@Singleton
+class BookRepositoryExample(bookRepository: BookRepository, studentRepository: StudentRepository):</code></pre>
+</div>
+</div>
 </div>
 </div>
 <div class="sect1">
@@ -540,6 +595,12 @@ bookRepository.save(book);</code></pre>
 <div class="listingblock multi-language-sample">
 <div class="content">
 <pre class="highlightjs highlight"><code class="language-groovy hljs" data-lang="groovy">def book = bookRepository.save(new Book("The Stand"))</code></pre>
+</div>
+</div>
+<div class="listingblock multi-language-sample">
+<div class="content">
+<pre class="highlightjs highlight"><code class="language-scala hljs" data-lang="scala">val book = Book("The Stand")
+bookRepository.save(book)</code></pre>
 </div>
 </div>
 <div class="paragraph">
@@ -584,6 +645,11 @@ bookRepository.save(book);</code></pre>
 <pre class="highlightjs highlight"><code class="language-groovy hljs" data-lang="groovy">def found = bookRepository.findById(book.id).orElse(null)</code></pre>
 </div>
 </div>
+<div class="listingblock multi-language-sample">
+<div class="content">
+<pre class="highlightjs highlight"><code class="language-scala hljs" data-lang="scala">val found = bookRepository.findById(book.id).orElseThrow()</code></pre>
+</div>
+</div>
 </div>
 </div>
 <div class="sect1">
@@ -607,6 +673,11 @@ bookRepository.save(book);</code></pre>
 <pre class="highlightjs highlight"><code class="language-groovy hljs" data-lang="groovy">void update(@Id String id, String title)</code></pre>
 </div>
 </div>
+<div class="listingblock multi-language-sample">
+<div class="content">
+<pre class="highlightjs highlight"><code class="language-scala hljs" data-lang="scala">def update(@Id id: String, title: String): Unit</code></pre>
+</div>
+</div>
 <div class="paragraph">
 <p>Which can then be called like so:</p>
 </div>
@@ -623,6 +694,11 @@ bookRepository.save(book);</code></pre>
 <div class="listingblock multi-language-sample">
 <div class="content">
 <pre class="highlightjs highlight"><code class="language-groovy hljs" data-lang="groovy">bookRepository.update(book.id, "Changed")</code></pre>
+</div>
+</div>
+<div class="listingblock multi-language-sample">
+<div class="content">
+<pre class="highlightjs highlight"><code class="language-scala hljs" data-lang="scala">bookRepository.update(book.id, "Changed")</code></pre>
 </div>
 </div>
 </div>
@@ -646,6 +722,11 @@ bookRepository.save(book);</code></pre>
 <div class="listingblock multi-language-sample">
 <div class="content">
 <pre class="highlightjs highlight"><code class="language-groovy hljs" data-lang="groovy">bookRepository.deleteById(book.id)</code></pre>
+</div>
+</div>
+<div class="listingblock multi-language-sample">
+<div class="content">
+<pre class="highlightjs highlight"><code class="language-scala hljs" data-lang="scala">bookRepository.deleteById(book.id)</code></pre>
 </div>
 </div>
 </div>
@@ -892,6 +973,20 @@ class AuditMvStoreCustomizer implements MvStoreModuleCustomizer {
 }</code></pre>
 </div>
 </div>
+<div class="listingblock multi-language-sample">
+<div class="content">
+<pre class="highlightjs highlight"><code class="language-scala hljs" data-lang="scala">import io.micronaut.data.nitrite.conf.NitriteConfiguration
+import io.micronaut.data.nitrite.mvstore.MvStoreModuleCustomizer
+import jakarta.inject.Singleton
+import org.dizitart.no2.mvstore.MVStoreModuleBuilder
+
+@Singleton
+class AuditMvStoreCustomizer extends MvStoreModuleCustomizer:
+
+  override def customize(configuration: NitriteConfiguration, builder: MVStoreModuleBuilder): Unit =
+    if configuration.getName == "audit" then builder.autoCommitBufferSize(4096)</code></pre>
+</div>
+</div>
 <div class="paragraph">
 <p>The MVStore hook exposes the entire upstream builder, including <code>fileStore</code> and store event
 listeners. The RocksDB hook exposes <code>Options</code>, <code>DBOptions</code>, <code>ColumnFamilyOptions</code>, custom object
@@ -960,6 +1055,12 @@ interface AuditBookRepository extends CrudRepository&lt;Book, String&gt; {
 }</code></pre>
 </div>
 </div>
+<div class="listingblock multi-language-sample">
+<div class="content">
+<pre class="highlightjs highlight"><code class="language-scala hljs" data-lang="scala">@NitriteRepository("audit")
+trait AuditBookRepository extends CrudRepository[Book, String]</code></pre>
+</div>
+</div>
 <div class="paragraph">
 <p>A repository that names no datasource uses the primary one, which is the datasource named <code>default</code>.</p>
 </div>
@@ -986,6 +1087,12 @@ interface AuditBookRepository extends CrudRepository&lt;Book, String&gt; {
 <div class="content">
 <pre class="highlightjs highlight"><code class="language-groovy hljs" data-lang="groovy">NitriteTransactionOperations auditTransactions =
     beanContext.getBean(NitriteTransactionOperations, Qualifiers.byName("audit"))</code></pre>
+</div>
+</div>
+<div class="listingblock multi-language-sample">
+<div class="content">
+<pre class="highlightjs highlight"><code class="language-scala hljs" data-lang="scala">val auditTransactions =
+  beanContext.getBean(classOf[NitriteTransactionOperations], Qualifiers.byName("audit"))</code></pre>
 </div>
 </div>
 </div>
@@ -1150,6 +1257,19 @@ runtime = [
     }</code></pre>
 </div>
 </div>
+<div class="listingblock multi-language-sample">
+<div class="content">
+<pre class="highlightjs highlight"><code class="language-scala hljs" data-lang="scala">import scala.jdk.CollectionConverters.*
+
+  def batchOperations(): Unit =
+    val books = List(
+      Book("Book 1"),
+      Book("Book 2"),
+      Book("Book 3")
+    )
+    bookRepository.saveAll(books.asJava) // Single batch operation</code></pre>
+</div>
+</div>
 <div class="paragraph">
 <p>The insert portion of <code>saveAll</code> is submitted as a batch; updates and entity-based deletes are applied per document. Nitrite is embedded, so these operations do not involve network round-trips. To commit or roll back several changes together, run them in a transaction; see <a href="#nitriteTransactions">Transactions</a>.</p>
 </div>
@@ -1201,6 +1321,13 @@ interface BookRepository extends CrudRepository&lt;Book, String&gt;, JpaSpecific
 }</code></pre>
 </div>
 </div>
+<div class="listingblock multi-language-sample">
+<div class="content">
+<pre class="highlightjs highlight"><code class="language-scala hljs" data-lang="scala">@NitriteRepository
+trait BookRepository extends CrudRepository[Book, String], JpaSpecificationExecutor[Book] {
+}</code></pre>
+</div>
+</div>
 <div class="paragraph">
 <p>Micronaut Data generates an implementation at compile time and executes queries via the Nitrite runtime implementation.</p>
 </div>
@@ -1228,6 +1355,18 @@ interface BookRepository extends CrudRepository&lt;Book, String&gt;, JpaSpecific
 <p>IN queries with collections and arrays (for example <code>findByTitleIn</code>)</p>
 </li>
 </ul>
+</div>
+<div class="admonitionblock note multi-language-text lang-scala">
+<table>
+<tr>
+<td class="icon">
+<i class="fa icon-note" title="Note"></i>
+</td>
+<td class="content">
+Repository methods can return a Scala <code>List</code>. A method that returns at most one result must declare <code>java.util.Optional</code>, not <code>Option</code>.
+</td>
+</tr>
+</table>
 </div>
 <div class="sect1">
 <h2 id="_crud_semantics">CRUD Semantics</h2>
@@ -1305,6 +1444,15 @@ interface BookRepository extends CrudRepository&lt;Book, String&gt;, JpaSpecific
     List&lt;Book&gt; findByTitleContainsIgnoreCase(String keyword)</code></pre>
 </div>
 </div>
+<div class="listingblock multi-language-sample">
+<div class="content">
+<pre class="highlightjs highlight"><code class="language-scala hljs" data-lang="scala">  // Case-insensitive search by title
+  def findByTitleIgnoreCase(title: String): List[Book]
+
+  // Case-insensitive contains
+  def findByTitleContainsIgnoreCase(keyword: String): List[Book]</code></pre>
+</div>
+</div>
 </div>
 </div>
 <div class="sect1">
@@ -1349,6 +1497,30 @@ interface BookRepository extends CrudRepository&lt;Book, String&gt;, JpaSpecific
     List&lt;Book&gt; findByTitleNotIn(List&lt;String&gt; titles)</code></pre>
 </div>
 </div>
+<div class="listingblock multi-language-sample">
+<div class="content">
+<pre class="highlightjs highlight"><code class="language-scala hljs" data-lang="scala">  // IN query with List parameter
+  def findByTitleIn(titles: java.util.List[String]): List[Book]
+
+  // IN query with array parameter
+  def findByTitleIn(titles: Array[String]): List[Book]
+
+  // NOT IN query
+  def findByTitleNotIn(titles: java.util.List[String]): List[Book]</code></pre>
+</div>
+</div>
+<div class="admonitionblock note multi-language-text lang-scala">
+<table>
+<tr>
+<td class="icon">
+<i class="fa icon-note" title="Note"></i>
+</td>
+<td class="content">
+Declare the parameter as a Java collection or an array. Nitrite does not expand a Scala collection into the values to compare with.
+</td>
+</tr>
+</table>
+</div>
 </div>
 </div>
 <div class="sect1">
@@ -1390,6 +1562,18 @@ interface BookRepository extends CrudRepository&lt;Book, String&gt;, JpaSpecific
     Long countByTitle(String title)</code></pre>
 </div>
 </div>
+<div class="listingblock multi-language-sample">
+<div class="content">
+<pre class="highlightjs highlight"><code class="language-scala hljs" data-lang="scala">  // Single-field projection - returns List[String]
+  def findDistinctTitle(): List[String]
+
+  // Count query - returns Long
+  def countByAuthorId(authorId: String): Long
+
+  // Aggregate functions
+  def countByTitle(title: String): Long</code></pre>
+</div>
+</div>
 <div class="paragraph">
 <p>For example, methods such as <code>findDistinctTitle()</code>, <code>countByAuthorId(&#8230;&#8203;)</code>, and <code>countByTitle(&#8230;&#8203;)</code> are resolved by the Nitrite runtime without requiring a native Nitrite aggregation pipeline. <code>findDistinctTitle()</code> returns each title once, even when several documents have the same title. Native single-field projections, including <code>@Query</code> methods that use <code>"$project"</code>, return scalar result lists such as <code>List&lt;String&gt;</code>.</p>
 </div>
@@ -1419,6 +1603,15 @@ interface ExampleEventRepository : CrudRepository&lt;ExampleEvent, String&gt; {
 interface ExampleEventRepository extends CrudRepository&lt;ExampleEvent, String&gt; {
     @Query('{"$project": "type", "status": {"$eq": :status}}')
     List&lt;String&gt; findTypesByStatus(ExampleEvent.Status status)
+}</code></pre>
+</div>
+</div>
+<div class="listingblock multi-language-sample">
+<div class="content">
+<pre class="highlightjs highlight"><code class="language-scala hljs" data-lang="scala">@NitriteRepository
+trait ExampleEventRepository extends CrudRepository[ExampleEvent, String] {
+  @Query("""{"$project": "type", "status": {"$eq": :status}}""")
+  def findTypesByStatus(status: ExampleEvent.Status): List[String]
 }</code></pre>
 </div>
 </div>
@@ -1466,6 +1659,19 @@ interface ExampleEventRepository extends CrudRepository&lt;ExampleEvent, String&
     }</code></pre>
 </div>
 </div>
+<div class="listingblock multi-language-sample">
+<div class="content">
+<pre class="highlightjs highlight"><code class="language-scala hljs" data-lang="scala">  @Test
+  def testJsonProject(): Unit =
+    repository.save(event("created", "a", Status.ACTIVE, "10.00"))
+    repository.save(event("updated", "b", Status.ACTIVE, "20.00"))
+    repository.save(event("archived", "c", Status.INACTIVE, "30.00"))
+
+    val activeTypes = repository.findTypesByStatus(Status.ACTIVE)
+
+    assertEquals(List("created", "updated"), activeTypes)</code></pre>
+</div>
+</div>
 </div>
 </div>
 <div class="sect1">
@@ -1503,6 +1709,12 @@ class EventSummary {
 }</code></pre>
 </div>
 </div>
+<div class="listingblock multi-language-sample">
+<div class="content">
+<pre class="highlightjs highlight"><code class="language-scala hljs" data-lang="scala">@Introspected
+case class EventSummary(`type`: String, status: ExampleEvent.Status, score: java.lang.Double)</code></pre>
+</div>
+</div>
 <div class="paragraph">
 <p>The repository method&#8217;s return type declares the DTO projection:</p>
 </div>
@@ -1527,6 +1739,14 @@ interface ExampleEventRepository : CrudRepository&lt;ExampleEvent, String&gt; {
 <pre class="highlightjs highlight"><code class="language-groovy hljs" data-lang="groovy">@NitriteRepository
 interface ExampleEventRepository extends CrudRepository&lt;ExampleEvent, String&gt; {
     List&lt;EventSummary&gt; findByStatus(ExampleEvent.Status status)
+}</code></pre>
+</div>
+</div>
+<div class="listingblock multi-language-sample">
+<div class="content">
+<pre class="highlightjs highlight"><code class="language-scala hljs" data-lang="scala">@NitriteRepository
+trait ExampleEventRepository extends CrudRepository[ExampleEvent, String] {
+  def findByStatus(status: ExampleEvent.Status): List[EventSummary]
 }</code></pre>
 </div>
 </div>
@@ -1572,6 +1792,19 @@ interface ExampleEventRepository extends CrudRepository&lt;ExampleEvent, String&
         expect:
         repository.findByStatus(ExampleEvent.Status.ACTIVE)*.type == ["created", "updated"]
     }</code></pre>
+</div>
+</div>
+<div class="listingblock multi-language-sample">
+<div class="content">
+<pre class="highlightjs highlight"><code class="language-scala hljs" data-lang="scala">  @Test
+  def testDtoProjection(): Unit =
+    repository.save(event("created", "a", Status.ACTIVE, "10.00"))
+    repository.save(event("updated", "b", Status.ACTIVE, "20.00"))
+    repository.save(event("archived", "c", Status.INACTIVE, "30.00"))
+
+    val summaries = repository.findByStatus(Status.ACTIVE)
+
+    assertEquals(List("created", "updated"), summaries.map(_.`type`))</code></pre>
 </div>
 </div>
 </div>
@@ -1642,6 +1875,26 @@ interface ExampleEventRepository extends CrudRepository&lt;ExampleEvent, String&
 }</code></pre>
 </div>
 </div>
+<div class="listingblock multi-language-sample">
+<div class="content">
+<pre class="highlightjs highlight"><code class="language-scala hljs" data-lang="scala">@NitriteRepository
+trait ExampleEventRepository extends CrudRepository[ExampleEvent, String] {
+  def findMaxScoreByStatus(status: ExampleEvent.Status): Optional[Double]
+
+  def findMinScoreByStatus(status: ExampleEvent.Status): Optional[Double]
+
+  def findSumScoreByStatus(status: ExampleEvent.Status): Optional[Double]
+
+  def findAvgScoreByStatus(status: ExampleEvent.Status): Optional[Double]
+
+  def findMaxEventDateByStatus(status: ExampleEvent.Status): Optional[LocalDate]
+
+  def findMinEventDateByStatus(status: ExampleEvent.Status): Optional[LocalDate]
+
+  def countDistinctType(): Long
+}</code></pre>
+</div>
+</div>
 <div class="paragraph">
 <p>Usage example:</p>
 </div>
@@ -1698,6 +1951,23 @@ interface ExampleEventRepository extends CrudRepository&lt;ExampleEvent, String&
         repository.findMinEventDateByStatus(ExampleEvent.Status.ACTIVE).orElseThrow() == LocalDate.of(2024, 1, 1)
         repository.countDistinctType() == 3
     }</code></pre>
+</div>
+</div>
+<div class="listingblock multi-language-sample">
+<div class="content">
+<pre class="highlightjs highlight"><code class="language-scala hljs" data-lang="scala">  @Test
+  def testAggregations(): Unit =
+    repository.save(event("created", "a", Status.ACTIVE, "10.00"))
+    repository.save(event("updated", "b", Status.ACTIVE, "30.00"))
+    repository.save(event("archived", "c", Status.INACTIVE, "100.00"))
+
+    assertEquals(30.0, repository.findMaxScoreByStatus(Status.ACTIVE).orElseThrow())
+    assertEquals(10.0, repository.findMinScoreByStatus(Status.ACTIVE).orElseThrow())
+    assertEquals(40.0, repository.findSumScoreByStatus(Status.ACTIVE).orElseThrow())
+    assertEquals(20.0, repository.findAvgScoreByStatus(Status.ACTIVE).orElseThrow())
+    assertEquals(LocalDate.of(2024, 1, 2), repository.findMaxEventDateByStatus(Status.ACTIVE).orElseThrow())
+    assertEquals(LocalDate.of(2024, 1, 1), repository.findMinEventDateByStatus(Status.ACTIVE).orElseThrow())
+    assertEquals(3, repository.countDistinctType())</code></pre>
 </div>
 </div>
 <div class="admonitionblock note">
@@ -1869,6 +2139,42 @@ interface ExampleEventRepository extends CrudRepository&lt;ExampleEvent, String&
 }</code></pre>
 </div>
 </div>
+<div class="listingblock multi-language-sample">
+<div class="content">
+<pre class="highlightjs highlight"><code class="language-scala hljs" data-lang="scala">@NitriteRepository
+trait ExampleEventRepository extends CrudRepository[ExampleEvent, String] {
+  @Query("""{"type": {"$eq": :type}}""")
+  def findByTypeJson(`type`: String): Optional[ExampleEvent]
+
+  @Query("""{"type": {"$ne": :type}}""")
+  def findByTypeNotEqualJson(`type`: String): List[ExampleEvent]
+
+  @Query("""{"payload": {"$regex": :pattern}}""")
+  def findByPayloadRegex(pattern: String): List[ExampleEvent]
+
+  @Query("""{"priority": {"$exists": :exists}}""")
+  def findByPriorityExists(exists: Boolean): List[ExampleEvent]
+
+  @Query("""{"priority": {"$in": :priorities}}""")
+  def findByPriorityInJson(priorities: java.util.List[Integer]): List[ExampleEvent]
+
+  @Query("""{"priority": {"$nin": :priorities}}""")
+  def findByPriorityNotInJson(priorities: java.util.List[Integer]): List[ExampleEvent]
+
+  @Query("""{"payload": {"$like": :pattern}}""")
+  def findByPayloadLike(pattern: String): List[ExampleEvent]
+
+  @Query("""{"priority": {"$not": {"$eq": :priority}}}""")
+  def findByPriorityNot(priority: Int): List[ExampleEvent]
+
+  @Query("""{"payload": {"$empty": :empty}}""")
+  def findByPayloadEmpty(empty: Boolean): List[ExampleEvent]
+
+  @Query("""{"tags": {"$all": :tags}}""")
+  def findByTagsAll(tags: java.util.List[String]): List[ExampleEvent]
+}</code></pre>
+</div>
+</div>
 <div class="paragraph">
 <p>Usage example:</p>
 </div>
@@ -1974,6 +2280,42 @@ interface ExampleEventRepository extends CrudRepository&lt;ExampleEvent, String&
     }</code></pre>
 </div>
 </div>
+<div class="listingblock multi-language-sample">
+<div class="content">
+<pre class="highlightjs highlight"><code class="language-scala hljs" data-lang="scala">import scala.jdk.CollectionConverters.*
+
+  @Test
+  def testJsonQueryOperators(): Unit =
+    val first = event("created", "hello world", Status.ACTIVE, "10.00")
+    first.priority = 1
+    first.tags = List("audit", "customer").asJava
+    repository.save(first)
+
+    val second = event("updated", "", Status.INACTIVE, "20.00")
+    second.priority = 2
+    second.tags = List("audit").asJava
+    repository.save(second)
+
+    val third = event("deleted", null, Status.ACTIVE, "30.00")
+    third.tags = List("system").asJava
+    repository.save(third)
+
+    assertTrue(repository.findByTypeJson("created").isPresent)
+    assertEquals(2, repository.findByTypeNotEqualJson("created").size)
+    assertEquals(1, repository.findByPayloadRegex(".*world.*").size)
+    assertEquals(2, repository.findByPriorityExists(true).size)
+    assertEquals(2, repository.findByPriorityInJson(java.util.List.of(1, 2)).size)
+    assertEquals(1, repository.findByPriorityNotInJson(java.util.List.of(1, 2)).size)
+    assertEquals(1, repository.findByPayloadLike("%world%").size)
+    assertEquals(2, repository.findByPriorityNot(1).size)
+    assertEquals(2, repository.findByPayloadEmpty(true).size)
+    assertEquals(1, repository.findByTagsAll(java.util.List.of("audit", "customer")).size)
+
+    val eventDate = LocalDate.of(2024, 1, 1)
+    assertEquals(List("created"), repository.findByEventDateCamelCase(eventDate).map(_.`type`))
+    assertEquals(List("created"), repository.findByEventDateSnakeCase(eventDate).map(_.`type`))</code></pre>
+</div>
+</div>
 <div class="paragraph">
 <p>If a query needs to update fields, keep the filter document and update document separate and use named parameters. The runtime handles the Mongo-style <code>$set</code> wrapper used by some generated and JSON update queries before applying the Nitrite update.</p>
 </div>
@@ -2046,6 +2388,15 @@ class VetoTimestampedRecordListener implements EntityEventListener&lt;Timestampe
 }</code></pre>
 </div>
 </div>
+<div class="listingblock multi-language-sample">
+<div class="content">
+<pre class="highlightjs highlight"><code class="language-scala hljs" data-lang="scala">@Singleton
+class VetoTimestampedRecordListener extends EntityEventListener[TimestampedRecord]:
+
+  override def prePersist(context: EntityEventContext[TimestampedRecord]): Boolean =
+    context.getEntity.name != "veto-me"</code></pre>
+</div>
+</div>
 <div class="paragraph">
 <p>Entities that fail the veto are silently skipped by <code>saveAll</code>, so only the remaining entities are inserted:</p>
 </div>
@@ -2095,6 +2446,21 @@ class VetoTimestampedRecordListener implements EntityEventListener&lt;Timestampe
         records.size() == 1
         records[0].name == "keep"
     }</code></pre>
+</div>
+</div>
+<div class="listingblock multi-language-sample">
+<div class="content">
+<pre class="highlightjs highlight"><code class="language-scala hljs" data-lang="scala">import scala.jdk.CollectionConverters.*
+
+  @Test
+  def testPrePersistListenerCanVeto(): Unit =
+    repository.saveAll(List(
+      TimestampedRecord("keep"),
+      TimestampedRecord("veto-me")
+    ).asJava)
+
+    val records = repository.findAll().asScala
+    assertEquals(List("keep"), records.map(_.name).toList)</code></pre>
 </div>
 </div>
 </div>
@@ -2230,6 +2596,18 @@ class Book {
 }</code></pre>
 </div>
 </div>
+<div class="listingblock multi-language-sample">
+<div class="content">
+<pre class="highlightjs highlight"><code class="language-scala hljs" data-lang="scala">import scala.compiletime.uninitialized
+
+@MappedEntity
+class Book(var title: String):
+
+  @Id
+  @GeneratedValue
+  var id: String = uninitialized</code></pre>
+</div>
+</div>
 <div class="paragraph">
 <p>Nitrite-specific notes:</p>
 </div>
@@ -2299,6 +2677,12 @@ class Book {
     private String title</code></pre>
 </div>
 </div>
+<div class="listingblock multi-language-sample">
+<div class="content">
+<pre class="highlightjs highlight"><code class="language-scala hljs" data-lang="scala">  @Index(columns = Array("title"))
+  var title: String,</code></pre>
+</div>
+</div>
 </div>
 <div class="sect2">
 <h3 id="_compound_index">Compound Index</h3>
@@ -2324,6 +2708,17 @@ class IndexedBook {</code></pre>
 <pre class="highlightjs highlight"><code class="language-groovy hljs" data-lang="groovy">@MappedEntity
 @Index(name = "book_title_pages", columns = ["title", "pages"])
 class IndexedBook {</code></pre>
+</div>
+</div>
+<div class="listingblock multi-language-sample">
+<div class="content">
+<pre class="highlightjs highlight"><code class="language-scala hljs" data-lang="scala">@MappedEntity
+@Index(name = "book_title_pages", columns = Array("title", "pages"))
+class IndexedBook(
+  @Index(columns = Array("title"))
+  var title: String,
+  var pages: Int
+):</code></pre>
 </div>
 </div>
 </div>
@@ -2400,6 +2795,16 @@ class CatalogItem {
 }</code></pre>
 </div>
 </div>
+<div class="listingblock multi-language-sample">
+<div class="content">
+<pre class="highlightjs highlight"><code class="language-scala hljs" data-lang="scala">@MappedEntity
+case class CatalogItem(
+  @Index(columns = Array("sku"), unique = true) sku: String,
+  name: String,
+  @Id @GeneratedValue var id: String = null
+)</code></pre>
+</div>
+</div>
 <div class="paragraph">
 <p>Attempting to save an entity whose indexed value already exists raises an <a href="https://micronaut-projects.github.io/micronaut-data/latest/api/io/micronaut/data/exceptions/DataAccessException.html">DataAccessException</a> wrapping Nitrite&#8217;s own <code>org.dizitart.no2.exceptions.UniqueConstraintException</code>:</p>
 </div>
@@ -2442,6 +2847,17 @@ class CatalogItem {
         DataAccessException e = thrown()
         e.cause instanceof UniqueConstraintException
     }</code></pre>
+</div>
+</div>
+<div class="listingblock multi-language-sample">
+<div class="content">
+<pre class="highlightjs highlight"><code class="language-scala hljs" data-lang="scala">  @Test
+  def testUniqueIndexRejectsDuplicate(): Unit =
+    repository.save(CatalogItem("SKU-100", "Widget"))
+
+    val duplicate = CatalogItem("SKU-100", "Different Widget")
+    val e = assertThrows(classOf[DataAccessException], () =&gt; repository.save(duplicate))
+    assertInstanceOf(classOf[UniqueConstraintException], e.getCause)</code></pre>
 </div>
 </div>
 </div>
@@ -2582,6 +2998,18 @@ class Book {
 }</code></pre>
 </div>
 </div>
+<div class="listingblock multi-language-sample">
+<div class="content">
+<pre class="highlightjs highlight"><code class="language-scala hljs" data-lang="scala">import scala.compiletime.uninitialized
+
+@MappedEntity
+class Book(var title: String):
+
+  @Id
+  @GeneratedValue
+  var id: String = uninitialized</code></pre>
+</div>
+</div>
 <div class="paragraph">
 <p>If you require a specific ID generation strategy (for example database sequences), assign the identifier in your application code instead of relying on generated IDs.</p>
 </div>
@@ -2668,6 +3096,13 @@ class ProjectId implements Serializable {
 }</code></pre>
 </div>
 </div>
+<div class="listingblock multi-language-sample">
+<div class="content">
+<pre class="highlightjs highlight"><code class="language-scala hljs" data-lang="scala">@Embeddable
+@Introspected
+case class ProjectId(departmentId: Int, projectNumber: Int)</code></pre>
+</div>
+</div>
 <div class="paragraph">
 <p>The entity then references the composite key using <a href="https://micronaut-projects.github.io/micronaut-data/latest/api/io/micronaut/data/annotation/EmbeddedId.html">@EmbeddedId</a>:</p>
 </div>
@@ -2727,6 +3162,12 @@ class Project {
 }</code></pre>
 </div>
 </div>
+<div class="listingblock multi-language-sample">
+<div class="content">
+<pre class="highlightjs highlight"><code class="language-scala hljs" data-lang="scala">@MappedEntity("projects")
+case class Project(@EmbeddedId projectId: ProjectId, name: String)</code></pre>
+</div>
+</div>
 <div class="paragraph">
 <p>The repository uses the composite ID type as its ID parameter:</p>
 </div>
@@ -2755,6 +3196,14 @@ interface ProjectRepository extends CrudRepository&lt;Project, ProjectId&gt; {
 
     Optional&lt;Project&gt; findByName(String name)
 }</code></pre>
+</div>
+</div>
+<div class="listingblock multi-language-sample">
+<div class="content">
+<pre class="highlightjs highlight"><code class="language-scala hljs" data-lang="scala">@NitriteRepository
+trait ProjectRepository extends CrudRepository[Project, ProjectId]:
+
+  def findByName(name: String): Optional[Project]</code></pre>
 </div>
 </div>
 <div class="paragraph">
@@ -2788,6 +3237,15 @@ interface ProjectRepository extends CrudRepository&lt;Project, ProjectId&gt; {
         repository.findById(id)
         repository.deleteById(id)
     }</code></pre>
+</div>
+</div>
+<div class="listingblock multi-language-sample">
+<div class="content">
+<pre class="highlightjs highlight"><code class="language-scala hljs" data-lang="scala">  def useEmbeddedId(): Unit =
+    val id = ProjectId(10, 20)
+    repository.save(Project(id, "Alpha"))
+    repository.findById(id)
+    repository.deleteById(id)</code></pre>
 </div>
 </div>
 <div class="admonitionblock tip">
@@ -2938,6 +3396,24 @@ TIP: When using Java, define getters for the fields making up your composite key
     EventLocation location // <b class="conum">(8)</b></code></pre>
 </div>
 </div>
+<div class="listingblock multi-language-sample">
+<div class="content">
+<pre class="highlightjs highlight"><code class="language-scala hljs" data-lang="scala">import java.util.{List as JList, Map as JMap, Optional}
+import scala.compiletime.uninitialized
+
+  var status: ExampleEvent.Status, // <b class="conum">(1)</b>
+  var amount: BigDecimal // <b class="conum">(3)</b>
+  var eventDate: LocalDate = uninitialized // <b class="conum">(2)</b>
+  var eventDateTime: LocalDateTime = uninitialized // <b class="conum">(2)</b>
+  var occurredAt: Instant = uninitialized // <b class="conum">(2)</b>
+  var data: Array[Byte] = uninitialized // <b class="conum">(4)</b>
+  var tags: JList[String] = uninitialized // <b class="conum">(5)</b>
+  var metadata: JMap[String, String] = uninitialized // <b class="conum">(6)</b>
+  var attempts: JMap[String, ExampleEvent.EventAttempt] = uninitialized // <b class="conum">(6)</b>
+  var note: Optional[String] = uninitialized // <b class="conum">(7)</b>
+  var location: ExampleEvent.EventLocation = uninitialized // <b class="conum">(8)</b></code></pre>
+</div>
+</div>
 <div class="ulist">
 <ul>
 <li>
@@ -3082,6 +3558,43 @@ TIP: When using Java, define getters for the fields making up your composite key
     }</code></pre>
 </div>
 </div>
+<div class="listingblock multi-language-sample">
+<div class="content">
+<pre class="highlightjs highlight"><code class="language-scala hljs" data-lang="scala">import scala.jdk.CollectionConverters.*
+
+  @Test
+  def testTypeMappingRoundTrip(): Unit =
+    val occurredAt = Instant.parse("2024-01-01T10:15:30Z")
+    val eventDateTime = LocalDateTime.of(2024, 1, 1, 10, 15, 30)
+    val typed = event("typed", "payload", Status.PENDING, "123.45")
+    typed.eventDate = LocalDate.of(2024, 1, 1)
+    typed.occurredAt = occurredAt
+    typed.eventDateTime = eventDateTime
+    typed.data = "payload-bytes".getBytes(UTF_8)
+    typed.metadata = Map("source" -&gt; "docs", "tenant" -&gt; "primary").asJava
+    typed.attempts = Map(
+      "first" -&gt; EventAttempt("worker-a", 1),
+      "second" -&gt; EventAttempt("worker-b", 2)
+    ).asJava
+    typed.note = Optional.of("optional note")
+    typed.location = EventLocation("eu-west", "zone-a")
+
+    val saved = repository.save(typed)
+    val reloaded = repository.findById(saved.id).orElseThrow()
+
+    assertEquals(Status.PENDING, reloaded.status) // <b class="conum">(1)</b>
+    assertEquals(LocalDate.of(2024, 1, 1), reloaded.eventDate) // <b class="conum">(2)</b>
+    assertEquals(eventDateTime, reloaded.eventDateTime) // <b class="conum">(2)</b>
+    assertEquals(occurredAt, reloaded.occurredAt) // <b class="conum">(2)</b>
+    assertEquals(BigDecimal("123.45"), reloaded.amount) // <b class="conum">(3)</b>
+    assertArrayEquals("payload-bytes".getBytes(UTF_8), reloaded.data) // <b class="conum">(4)</b>
+    assertEquals("docs", reloaded.metadata.get("source")) // <b class="conum">(5)</b>
+    assertEquals("worker-a", reloaded.attempts.get("first").handler) // <b class="conum">(5)</b>
+    assertEquals(2, reloaded.attempts.get("second").retries) // <b class="conum">(5)</b>
+    assertEquals(Optional.of("optional note"), reloaded.note) // <b class="conum">(6)</b>
+    assertEquals("eu-west", reloaded.location.region) // <b class="conum">(7)</b></code></pre>
+</div>
+</div>
 <div class="ulist">
 <ul>
 <li>
@@ -3200,6 +3713,16 @@ class PersonWithDateOfBirth {
 }</code></pre>
 </div>
 </div>
+<div class="listingblock multi-language-sample">
+<div class="content">
+<pre class="highlightjs highlight"><code class="language-scala hljs" data-lang="scala">@MappedEntity
+case class PersonWithDateOfBirth(
+  name: String,
+  dateOfBirth: LocalDate,
+  @Id @GeneratedValue var id: String = null
+)</code></pre>
+</div>
+</div>
 <div class="paragraph">
 <p>In this example:</p>
 </div>
@@ -3248,6 +3771,15 @@ interface PersonWithDateOfBirthRepository extends CrudRepository&lt;PersonWithDa
 }</code></pre>
 </div>
 </div>
+<div class="listingblock multi-language-sample">
+<div class="content">
+<pre class="highlightjs highlight"><code class="language-scala hljs" data-lang="scala">@NitriteRepository
+trait PersonWithDateOfBirthRepository
+    extends CrudRepository[PersonWithDateOfBirth, String], JpaSpecificationExecutor[PersonWithDateOfBirth]:
+
+  def countByName(name: String): Long</code></pre>
+</div>
+</div>
 </div>
 </div>
 <div class="sect1">
@@ -3269,6 +3801,11 @@ interface PersonWithDateOfBirthRepository extends CrudRepository&lt;PersonWithDa
 <div class="listingblock multi-language-sample">
 <div class="content">
 <pre class="highlightjs highlight"><code class="language-groovy hljs" data-lang="groovy">    long countByName(String name)</code></pre>
+</div>
+</div>
+<div class="listingblock multi-language-sample">
+<div class="content">
+<pre class="highlightjs highlight"><code class="language-scala hljs" data-lang="scala">  def countByName(name: String): Long</code></pre>
 </div>
 </div>
 <div class="paragraph">
@@ -3326,6 +3863,15 @@ The snake_case naming strategy is applied automatically. If you need different n
 
     @Query('{"event_date": {"$eq": :eventDate}}')
     List&lt;ExampleEvent&gt; findByEventDateSnakeCase(LocalDate eventDate)</code></pre>
+</div>
+</div>
+<div class="listingblock multi-language-sample">
+<div class="content">
+<pre class="highlightjs highlight"><code class="language-scala hljs" data-lang="scala">  @Query("""{"eventDate": {"$eq": :eventDate}}""")
+  def findByEventDateCamelCase(eventDate: LocalDate): List[ExampleEvent]
+
+  @Query("""{"event_date": {"$eq": :eventDate}}""")
+  def findByEventDateSnakeCase(eventDate: LocalDate): List[ExampleEvent]</code></pre>
 </div>
 </div>
 <div class="paragraph">
@@ -3489,6 +4035,23 @@ class Author {
 }</code></pre>
 </div>
 </div>
+<div class="listingblock multi-language-sample">
+<div class="title">Author entity with ONE_TO_MANY association</div>
+<div class="content">
+<pre class="highlightjs highlight"><code class="language-scala hljs" data-lang="scala">import java.util.{HashSet, Set as JSet}
+import scala.compiletime.uninitialized
+
+@MappedEntity
+class Author(var name: String):
+
+  @Id
+  @GeneratedValue
+  var id: String = uninitialized
+
+  @Relation(value = Relation.Kind.ONE_TO_MANY, mappedBy = "author", cascade = Array(Relation.Cascade.PERSIST))
+  var books: JSet[Book] = HashSet() // <b class="conum">(1)</b></code></pre>
+</div>
+</div>
 <div class="ulist">
 <ul>
 <li>
@@ -3515,6 +4078,15 @@ class Author {
 <div class="content">
 <pre class="highlightjs highlight"><code class="language-groovy hljs" data-lang="groovy">    @Relation(value = Relation.Kind.MANY_TO_ONE)
     Author author // <b class="conum">(1)</b></code></pre>
+</div>
+</div>
+<div class="listingblock multi-language-sample">
+<div class="title">Book entity with MANY_TO_ONE association</div>
+<div class="content">
+<pre class="highlightjs highlight"><code class="language-scala hljs" data-lang="scala">import scala.compiletime.uninitialized
+
+  @Relation(value = Relation.Kind.MANY_TO_ONE)
+  var author: Author = uninitialized // <b class="conum">(1)</b></code></pre>
 </div>
 </div>
 <div class="ulist">
@@ -3587,6 +4159,24 @@ class Author {
     }</code></pre>
 </div>
 </div>
+<div class="listingblock multi-language-sample">
+<div class="content">
+<pre class="highlightjs highlight"><code class="language-scala hljs" data-lang="scala">  def cascadePersist(authorRepository: AuthorRepository): Unit =
+    val author = Author("Stephen King")
+
+    val book1 = Book("The Stand")
+    book1.author = author
+
+    val book2 = Book("Pet Cemetery")
+    book2.author = author
+
+    author.books.add(book1)
+    author.books.add(book2)
+
+    // With Cascade.PERSIST, saving the author also saves the books
+    authorRepository.save(author)</code></pre>
+</div>
+</div>
 </div>
 </div>
 <div class="sect1">
@@ -3611,6 +4201,11 @@ class Author {
 <div class="listingblock multi-language-sample">
 <div class="content">
 <pre class="highlightjs highlight"><code class="language-groovy hljs" data-lang="groovy">    List&lt;Book&gt; findByAuthorName(String authorName)</code></pre>
+</div>
+</div>
+<div class="listingblock multi-language-sample">
+<div class="content">
+<pre class="highlightjs highlight"><code class="language-scala hljs" data-lang="scala">  def findByAuthorName(authorName: String): List[Book]</code></pre>
 </div>
 </div>
 </div>
@@ -3678,6 +4273,23 @@ class Student {
 }</code></pre>
 </div>
 </div>
+<div class="listingblock multi-language-sample">
+<div class="title">Student entity with MANY_TO_MANY (inverse side)</div>
+<div class="content">
+<pre class="highlightjs highlight"><code class="language-scala hljs" data-lang="scala">import java.util.{HashSet, Set as JSet}
+import scala.compiletime.uninitialized
+
+@MappedEntity
+class Student(var name: String):
+
+  @Id
+  @GeneratedValue
+  var id: String = uninitialized
+
+  @Relation(value = Relation.Kind.MANY_TO_MANY, mappedBy = "students")
+  var books: JSet[Book] = HashSet() // <b class="conum">(1)</b></code></pre>
+</div>
+</div>
 <div class="ulist">
 <ul>
 <li>
@@ -3704,6 +4316,15 @@ class Student {
 <div class="content">
 <pre class="highlightjs highlight"><code class="language-groovy hljs" data-lang="groovy">    @Relation(value = Relation.Kind.MANY_TO_MANY)
     Set&lt;Student&gt; students = [] as HashSet // <b class="conum">(1)</b></code></pre>
+</div>
+</div>
+<div class="listingblock multi-language-sample">
+<div class="title">Book entity with MANY_TO_MANY (owning side)</div>
+<div class="content">
+<pre class="highlightjs highlight"><code class="language-scala hljs" data-lang="scala">import java.util.{HashSet, Set as JSet}
+
+  @Relation(value = Relation.Kind.MANY_TO_MANY)
+  var students: JSet[Student] = HashSet() // <b class="conum">(1)</b></code></pre>
 </div>
 </div>
 <div class="ulist">
@@ -3776,6 +4397,27 @@ class Student {
     }</code></pre>
 </div>
 </div>
+<div class="listingblock multi-language-sample">
+<div class="content">
+<pre class="highlightjs highlight"><code class="language-scala hljs" data-lang="scala">import scala.jdk.CollectionConverters.*
+
+  def manyToMany(): Unit =
+    // Create students
+    val student1 = Student("Peter")
+    val student2 = Student("Ivone")
+    studentRepository.saveAll(List(student1, student2).asJava)
+
+    // Create books with students (MANY_TO_MANY)
+    val book1 = Book("The Roman Triumph")
+    book1.students.add(student2)
+
+    val book2 = Book("Pompeii")
+    book2.students.add(student1)
+    book2.students.add(student2)
+
+    bookRepository.saveAll(List(book1, book2).asJava)</code></pre>
+</div>
+</div>
 <div class="admonitionblock note">
 <table>
 <tr>
@@ -3838,6 +4480,12 @@ class Address {
 }</code></pre>
 </div>
 </div>
+<div class="listingblock multi-language-sample">
+<div class="content">
+<pre class="highlightjs highlight"><code class="language-scala hljs" data-lang="scala">@Embeddable
+case class Address(street: String, city: String, zipCode: String)</code></pre>
+</div>
+</div>
 <div class="paragraph">
 <p>Reference it as a plain field on the owning entity:</p>
 </div>
@@ -3893,6 +4541,12 @@ class Customer {
         this.address = address
     }
 }</code></pre>
+</div>
+</div>
+<div class="listingblock multi-language-sample">
+<div class="content">
+<pre class="highlightjs highlight"><code class="language-scala hljs" data-lang="scala">@MappedEntity
+case class Customer(name: String, address: Address, @Id @GeneratedValue var id: String = null)</code></pre>
 </div>
 </div>
 <div class="paragraph">
@@ -3951,6 +4605,19 @@ class Customer {
         saved.address.city == "New York"
         saved.address.zipCode == "10001"
     }</code></pre>
+</div>
+</div>
+<div class="listingblock multi-language-sample">
+<div class="content">
+<pre class="highlightjs highlight"><code class="language-scala hljs" data-lang="scala">  @Test
+  def testEmbeddedAddress(): Unit =
+    val address = Address("123 Main St", "New York", "10001")
+    val customer = customerRepository.save(Customer("Jane Doe", address))
+
+    val saved = customerRepository.findById(customer.id).orElseThrow()
+    assertEquals("123 Main St", saved.address.street)
+    assertEquals("New York", saved.address.city)
+    assertEquals("10001", saved.address.zipCode)</code></pre>
 </div>
 </div>
 </div>
@@ -4018,6 +4685,17 @@ class CompositeFkParent {
         this.refId = refId
     }
 }</code></pre>
+</div>
+</div>
+<div class="listingblock multi-language-sample">
+<div class="title">Parent entity with a two-property natural key</div>
+<div class="content">
+<pre class="highlightjs highlight"><code class="language-scala hljs" data-lang="scala">@MappedEntity
+case class CompositeFkParent(
+  tenantId: String,
+  refId: Long,
+  @Id @GeneratedValue var id: String = null
+)</code></pre>
 </div>
 </div>
 <div class="paragraph">
@@ -4099,12 +4777,42 @@ class CompositeFkChild {
 }</code></pre>
 </div>
 </div>
+<div class="listingblock multi-language-sample">
+<div class="title">Child entity referencing the parent by composite key</div>
+<div class="content">
+<pre class="highlightjs highlight"><code class="language-scala hljs" data-lang="scala">@MappedEntity
+case class CompositeFkChild(
+  name: String,
+  @Relation(Relation.Kind.MANY_TO_ONE)
+  @JoinColumns(
+    Array(
+      new JoinColumn(name = "fk_tenant_id", referencedColumnName = "tenantId"),
+      new JoinColumn(name = "fk_ref_id", referencedColumnName = "refId")
+    )
+  )
+  parent: CompositeFkParent,
+  @Id @GeneratedValue var id: String = null
+)</code></pre>
+</div>
+</div>
 <div class="ulist">
 <ul>
 <li>
 <p><a href="https://docs.micronaut.io/latest/api/io/micronaut/core/annotation/Creator.html">@Creator</a> marks the constructor Micronaut Data uses to hydrate the entity on read. It is <strong>required</strong> here: because the parent association is a constructor argument, the resolved <code>CompositeFkParent</code> is passed in at construction time rather than through a setter.</p>
 </li>
 </ul>
+</div>
+<div class="admonitionblock note multi-language-text lang-scala">
+<table>
+<tr>
+<td class="icon">
+<i class="fa icon-note" title="Note"></i>
+</td>
+<td class="content">
+The Scala example is a case class with one constructor, so it does not need <code>@Creator</code>.
+</td>
+</tr>
+</table>
 </div>
 <div class="paragraph">
 <p>The <code>@JoinColumns</code> annotation pairs each local <code>@JoinColumn</code> with the <code>referencedColumnName</code> on <code>CompositeFkParent</code> it corresponds to, so the join is resolved on both <code>tenantId</code> and <code>refId</code> together.</p>
@@ -4153,6 +4861,16 @@ interface CompositeFkChildRepository extends CrudRepository&lt;CompositeFkChild,
 }</code></pre>
 </div>
 </div>
+<div class="listingblock multi-language-sample">
+<div class="title">Repository joining the composite foreign key</div>
+<div class="content">
+<pre class="highlightjs highlight"><code class="language-scala hljs" data-lang="scala">@NitriteRepository
+trait CompositeFkChildRepository extends CrudRepository[CompositeFkChild, String]:
+
+  @Join("parent")
+  def findByName(name: String): Optional[CompositeFkChild]</code></pre>
+</div>
+</div>
 <div class="paragraph">
 <p>Usage example:</p>
 </div>
@@ -4198,6 +4916,19 @@ interface CompositeFkChildRepository extends CrudRepository&lt;CompositeFkChild,
         child.parent.tenantId == "tenant-a"
         child.parent.refId == 42L
     }</code></pre>
+</div>
+</div>
+<div class="listingblock multi-language-sample">
+<div class="content">
+<pre class="highlightjs highlight"><code class="language-scala hljs" data-lang="scala">  @Test
+  def testCompositeForeignKeyJoin(): Unit =
+    val parent = parentRepository.save(CompositeFkParent("tenant-a", 42L))
+    childRepository.save(CompositeFkChild("child-a", parent))
+
+    val child = childRepository.findByName("child-a").orElseThrow()
+
+    assertEquals("tenant-a", child.parent.tenantId)
+    assertEquals(42L, child.parent.refId)</code></pre>
 </div>
 </div>
 </div>
@@ -4335,6 +5066,27 @@ interface AuthorRepository extends CrudRepository&lt;Author, String&gt; {
 }</code></pre>
 </div>
 </div>
+<div class="listingblock multi-language-sample">
+<div class="content">
+<pre class="highlightjs highlight"><code class="language-scala hljs" data-lang="scala">@NitriteRepository
+trait AuthorRepository extends CrudRepository[Author, String]:
+
+  // Fetch books when finding by ID
+  @Join("books")
+  override def findById(id: String): Optional[Author]
+
+  // Fetch books when searching by name
+  @Join("books")
+  def searchByName(name: String): Optional[Author]
+
+  // Fetch all authors with their books eagerly loaded
+  @Join("books")
+  override def findAll(): java.util.List[Author]
+
+  // Find authors by their book's title (reverse lookup on ONE_TO_MANY)
+  def findByBooksTitle(title: String): Optional[Author]</code></pre>
+</div>
+</div>
 </div>
 </div>
 <div class="sect1">
@@ -4401,6 +5153,18 @@ Without <code>@Join</code>, each to-one association is resolved with a separate 
     }</code></pre>
 </div>
 </div>
+<div class="listingblock multi-language-sample">
+<div class="content">
+<pre class="highlightjs highlight"><code class="language-scala hljs" data-lang="scala">import scala.jdk.OptionConverters.*
+
+  def joinUsage(): Unit =
+    // Books will be populated (eager loading via @Join on findById)
+    val author = authorRepository.findById("1").toScala
+
+    // Books will be populated (eager loading via @Join on searchByName)
+    val authorWithBooks = authorRepository.searchByName("Stephen King").toScala</code></pre>
+</div>
+</div>
 </div>
 </div>
 <div class="sect1">
@@ -4449,6 +5213,20 @@ Without <code>@Join</code>, each to-one association is resolved with a separate 
             }
         }
     }</code></pre>
+</div>
+</div>
+<div class="listingblock multi-language-sample">
+<div class="content">
+<pre class="highlightjs highlight"><code class="language-scala hljs" data-lang="scala">import scala.jdk.CollectionConverters.*
+
+  def fetchOneToMany(): Unit =
+    // findAll() has @Join("books") so each author's books are eagerly loaded
+    val authors = authorRepository.findAll().asScala
+
+    for
+      author &lt;- authors
+      book &lt;- author.books.asScala
+    do println(s"${author.name}: ${book.title}")</code></pre>
 </div>
 </div>
 <div class="paragraph">
@@ -4509,6 +5287,13 @@ Without <code>@Join</code>, each to-one association is resolved with a separate 
     List&lt;Book&gt; findAll()</code></pre>
 </div>
 </div>
+<div class="listingblock multi-language-sample">
+<div class="content">
+<pre class="highlightjs highlight"><code class="language-scala hljs" data-lang="scala">  // Eagerly fetch students for all books (MANY_TO_MANY)
+  @Join("students")
+  override def findAll(): java.util.List[Book]</code></pre>
+</div>
+</div>
 <div class="paragraph">
 <p>The <code>@Join</code> annotation triggers a batch fetch that:</p>
 </div>
@@ -4559,6 +5344,18 @@ Without <code>@Join</code>, each to-one association is resolved with a separate 
             def students = book.students // <b class="conum">(2)</b>
         }
     }</code></pre>
+</div>
+</div>
+<div class="listingblock multi-language-sample">
+<div class="content">
+<pre class="highlightjs highlight"><code class="language-scala hljs" data-lang="scala">import scala.jdk.CollectionConverters.*
+
+  def fetchManyToMany(): Unit =
+    val books = bookRepository.findAll().asScala // <b class="conum">(1)</b>
+
+    for book &lt;- books do
+      val students = book.students.asScala // <b class="conum">(2)</b>
+      println(s"${book.title}: ${students.map(_.name).mkString(", ")}")</code></pre>
 </div>
 </div>
 <div class="ulist">
@@ -4717,6 +5514,13 @@ class Widget {
 }</code></pre>
 </div>
 </div>
+<div class="listingblock multi-language-sample">
+<div class="title">Widget entity with a UUID id</div>
+<div class="content">
+<pre class="highlightjs highlight"><code class="language-scala hljs" data-lang="scala">@MappedEntity("widgets")
+case class Widget(name: String, @Id @GeneratedValue var id: UUID = null)</code></pre>
+</div>
+</div>
 <div class="paragraph">
 <p><code>WidgetOrder</code> references <code>Widget</code> via a <code>MANY_TO_ONE</code> association:</p>
 </div>
@@ -4780,6 +5584,17 @@ class WidgetOrder {
 }</code></pre>
 </div>
 </div>
+<div class="listingblock multi-language-sample">
+<div class="title">WidgetOrder entity referencing Widget</div>
+<div class="content">
+<pre class="highlightjs highlight"><code class="language-scala hljs" data-lang="scala">@MappedEntity
+case class WidgetOrder(
+  orderNumber: String,
+  @Relation(Relation.Kind.MANY_TO_ONE) widget: Widget,
+  @Id @GeneratedValue var id: UUID = null
+)</code></pre>
+</div>
+</div>
 <div class="paragraph">
 <p>The repository defines a <code>@Query</code> filter on the association property:</p>
 </div>
@@ -4813,6 +5628,16 @@ interface WidgetOrderRepository extends CrudRepository&lt;WidgetOrder, UUID&gt; 
     @Query('{"widget": {"$eq": :value}}')
     List&lt;WidgetOrder&gt; findByWidgetValue(String value)
 }</code></pre>
+</div>
+</div>
+<div class="listingblock multi-language-sample">
+<div class="title">Repository filtering on the association value</div>
+<div class="content">
+<pre class="highlightjs highlight"><code class="language-scala hljs" data-lang="scala">@NitriteRepository
+trait WidgetOrderRepository extends CrudRepository[WidgetOrder, UUID]:
+
+  @Query("""{"widget": {"$eq": :value}}""")
+  def findByWidgetValue(value: String): List[WidgetOrder]</code></pre>
 </div>
 </div>
 <div class="paragraph">
@@ -4870,6 +5695,23 @@ interface WidgetOrderRepository extends CrudRepository&lt;WidgetOrder, UUID&gt; 
         orderRepository.findByWidgetValue(anvil.id.toString())*.orderNumber as Set == ["A-1", "A-2"] as Set
         orderRepository.findByWidgetValue("Anvil Pro")*.orderNumber as Set == ["A-1", "A-2"] as Set
     }</code></pre>
+</div>
+</div>
+<div class="listingblock multi-language-sample">
+<div class="content">
+<pre class="highlightjs highlight"><code class="language-scala hljs" data-lang="scala">  @Test
+  def testUuidAssociationLookup(): Unit =
+    val anvil = widgetRepository.save(Widget("Anvil Pro"))
+    val lathe = widgetRepository.save(Widget("Lathe"))
+    orderRepository.save(WidgetOrder("A-1", anvil))
+    orderRepository.save(WidgetOrder("A-2", anvil))
+    orderRepository.save(WidgetOrder("L-1", lathe))
+
+    val byUuid = orderRepository.findByWidgetValue(anvil.id.toString).map(_.orderNumber).toSet
+    val byName = orderRepository.findByWidgetValue("Anvil Pro").map(_.orderNumber).toSet
+
+    assertEquals(Set("A-1", "A-2"), byUuid)
+    assertEquals(Set("A-1", "A-2"), byName)</code></pre>
 </div>
 </div>
 <div class="paragraph">
@@ -4975,6 +5817,21 @@ class VersionedBook {
 }</code></pre>
 </div>
 </div>
+<div class="listingblock multi-language-sample">
+<div class="content">
+<pre class="highlightjs highlight"><code class="language-scala hljs" data-lang="scala">import scala.compiletime.uninitialized
+
+@MappedEntity
+class VersionedBook(var title: String):
+
+  @Id
+  @GeneratedValue
+  var id: String = uninitialized
+
+  @Version
+  var version: java.lang.Long = uninitialized // <b class="conum">(1)</b></code></pre>
+</div>
+</div>
 <div class="ulist">
 <ul>
 <li>
@@ -5030,6 +5887,13 @@ interface VersionedBookRepository extends CrudRepository&lt;VersionedBook, Strin
 }</code></pre>
 </div>
 </div>
+<div class="listingblock multi-language-sample">
+<div class="content">
+<pre class="highlightjs highlight"><code class="language-scala hljs" data-lang="scala">@NitriteRepository
+trait VersionedBookRepository extends CrudRepository[VersionedBook, String] {
+}</code></pre>
+</div>
+</div>
 <div class="paragraph">
 <p>When you update an entity, Micronaut Data Nitrite automatically checks the version:</p>
 </div>
@@ -5063,6 +5927,15 @@ interface VersionedBookRepository extends CrudRepository&lt;VersionedBook, Strin
             book.title = "Updated Title"
             bookRepository.update(book) // Throws OptimisticLockException if version mismatch
         }
+    }</code></pre>
+</div>
+</div>
+<div class="listingblock multi-language-sample">
+<div class="content">
+<pre class="highlightjs highlight"><code class="language-scala hljs" data-lang="scala">  def updateWithOptimisticLocking(bookRepository: VersionedBookRepository, id: String): Unit =
+    bookRepository.findById(id).ifPresent { book =&gt;
+      book.title = "Updated Title"
+      bookRepository.update(book) // Throws OptimisticLockException if version mismatch
     }</code></pre>
 </div>
 </div>
@@ -5105,6 +5978,13 @@ interface VersionedBookRepository extends CrudRepository&lt;VersionedBook, Strin
     }</code></pre>
 </div>
 </div>
+<div class="listingblock multi-language-sample">
+<div class="content">
+<pre class="highlightjs highlight"><code class="language-scala hljs" data-lang="scala">  def saveNewVersionedBook(bookRepository: VersionedBookRepository): VersionedBook =
+    val newBook = VersionedBook("New Title")
+    bookRepository.save(newBook) // <b class="conum">(1)</b></code></pre>
+</div>
+</div>
 <div class="ulist">
 <ul>
 <li>
@@ -5142,6 +6022,15 @@ interface VersionedBookRepository extends CrudRepository&lt;VersionedBook, Strin
             book.title = "Updated Title"
             def updated = bookRepository.save(book) // <b class="conum">(1)</b>
         }
+    }</code></pre>
+</div>
+</div>
+<div class="listingblock multi-language-sample">
+<div class="content">
+<pre class="highlightjs highlight"><code class="language-scala hljs" data-lang="scala">  def saveExistingVersionedBook(bookRepository: VersionedBookRepository, id: String): Unit =
+    bookRepository.findById(id).ifPresent { book =&gt;
+      book.title = "Updated Title"
+      bookRepository.save(book) // <b class="conum">(1)</b>
     }</code></pre>
 </div>
 </div>
@@ -5191,6 +6080,15 @@ interface VersionedBookRepository extends CrudRepository&lt;VersionedBook, Strin
     void delete(@Id String id, @Version Long version)</code></pre>
 </div>
 </div>
+<div class="listingblock multi-language-sample">
+<div class="content">
+<pre class="highlightjs highlight"><code class="language-scala hljs" data-lang="scala">  // Partial update with version check
+  def updateTitle(@Id id: String, title: String, @Version version: Long): Unit
+
+  // Partial delete with version check
+  def delete(@Id id: String, @Version version: Long): Unit</code></pre>
+</div>
+</div>
 <div class="paragraph">
 <p>Calling <code>updateTitle</code> with the current version updates the record and increments the version:</p>
 </div>
@@ -5216,6 +6114,13 @@ interface VersionedBookRepository extends CrudRepository&lt;VersionedBook, Strin
         // The version parameter must match the current version in the database
         bookRepository.updateTitle(id, "New Title", currentVersion)
     }</code></pre>
+</div>
+</div>
+<div class="listingblock multi-language-sample">
+<div class="content">
+<pre class="highlightjs highlight"><code class="language-scala hljs" data-lang="scala">  def partialUpdateWithVersion(bookRepository: VersionedBookRepository, id: String, currentVersion: Long): Unit =
+    // Throws OptimisticLockException if version mismatch
+    bookRepository.updateTitle(id, "New Title", currentVersion)</code></pre>
 </div>
 </div>
 <div class="admonitionblock important">
@@ -5255,6 +6160,13 @@ In a method such as <code>updateTitle</code>, the <code>@Version</code> annotati
         // Delete with version check
         bookRepository.delete(id, currentVersion)
     }</code></pre>
+</div>
+</div>
+<div class="listingblock multi-language-sample">
+<div class="content">
+<pre class="highlightjs highlight"><code class="language-scala hljs" data-lang="scala">  def partialDeleteWithVersion(bookRepository: VersionedBookRepository, id: String, currentVersion: Long): Unit =
+    // Delete with version check
+    bookRepository.delete(id, currentVersion)</code></pre>
 </div>
 </div>
 </div>
@@ -5322,6 +6234,21 @@ class VersionedBookTemporal {
 }</code></pre>
 </div>
 </div>
+<div class="listingblock multi-language-sample">
+<div class="content">
+<pre class="highlightjs highlight"><code class="language-scala hljs" data-lang="scala">import scala.compiletime.uninitialized
+
+@MappedEntity
+class VersionedBookTemporal(var title: String):
+
+  @Id
+  @GeneratedValue
+  var id: String = uninitialized
+
+  @Version
+  var version: Instant = uninitialized // <b class="conum">(1)</b></code></pre>
+</div>
+</div>
 <div class="ulist">
 <ul>
 <li>
@@ -5374,6 +6301,18 @@ interface VersionedBookTemporalRepository extends CrudRepository&lt;VersionedBoo
 }</code></pre>
 </div>
 </div>
+<div class="listingblock multi-language-sample">
+<div class="content">
+<pre class="highlightjs highlight"><code class="language-scala hljs" data-lang="scala">@NitriteRepository
+trait VersionedBookTemporalRepository extends CrudRepository[VersionedBookTemporal, String]:
+
+  // Partial update with version check
+  def updateTitle(@Id id: String, title: String, @Version version: Instant): Unit
+
+  // Partial delete with version check
+  def delete(@Id id: String, @Version version: Instant): Unit</code></pre>
+</div>
+</div>
 <div class="paragraph">
 <p>Calling <code>updateTitle</code> with the current <code>Instant</code> version updates the record and replaces the version with the current timestamp:</p>
 </div>
@@ -5399,6 +6338,17 @@ interface VersionedBookTemporalRepository extends CrudRepository&lt;VersionedBoo
         // The version parameter must match the current version in the database
         bookRepository.updateTitle(id, "New Title", currentVersion)
     }</code></pre>
+</div>
+</div>
+<div class="listingblock multi-language-sample">
+<div class="content">
+<pre class="highlightjs highlight"><code class="language-scala hljs" data-lang="scala">  def temporalVersionUpdate(
+    bookRepository: VersionedBookTemporalRepository,
+    id: String,
+    currentVersion: Instant
+  ): Unit =
+    // Throws OptimisticLockException if version mismatch
+    bookRepository.updateTitle(id, "New Title", currentVersion)</code></pre>
 </div>
 </div>
 <div class="admonitionblock tip">
@@ -5475,6 +6425,13 @@ void saveBook(String title) {
 }</code></pre>
 </div>
 </div>
+<div class="listingblock multi-language-sample">
+<div class="content">
+<pre class="highlightjs highlight"><code class="language-scala hljs" data-lang="scala">@Transactional
+def saveBook(title: String): Unit =
+  bookRepository.save(Book(title))</code></pre>
+</div>
+</div>
 <div class="paragraph">
 <p>Manual rollback using <code>TransactionOperations</code>:</p>
 </div>
@@ -5514,6 +6471,17 @@ void saveAndRollback(String title) {
 }</code></pre>
 </div>
 </div>
+<div class="listingblock multi-language-sample">
+<div class="content">
+<pre class="highlightjs highlight"><code class="language-scala hljs" data-lang="scala">@Transactional
+def saveAndRollback(title: String): Unit =
+  bookRepository.save(Book(title))
+  transactionOperations.executeWrite { status =&gt;
+    status.setRollbackOnly()
+    null
+  }</code></pre>
+</div>
+</div>
 </div>
 <div class="sect2">
 <h3 id="_other_threads">Other threads</h3>
@@ -5551,6 +6519,15 @@ void saveOnAnotherThread(String title) {
   } as Runnable)
   CompletableFuture.runAsync(task).join() // <b class="conum">(2)</b>
 }</code></pre>
+</div>
+</div>
+<div class="listingblock multi-language-sample">
+<div class="content">
+<pre class="highlightjs highlight"><code class="language-scala hljs" data-lang="scala">@Transactional
+def saveOnAnotherThread(title: String): Unit =
+  val save: Runnable = () =&gt; bookRepository.save(Book(title))
+  val task = PropagatedContext.wrapCurrent(save) // <b class="conum">(1)</b>
+  CompletableFuture.runAsync(task).join() // <b class="conum">(2)</b></code></pre>
 </div>
 </div>
 <div class="ulist">
@@ -5708,6 +6685,13 @@ interface PersonRepository extends CrudRepository&lt;Person, String&gt;, JpaSpec
 }</code></pre>
 </div>
 </div>
+<div class="listingblock multi-language-sample">
+<div class="content">
+<pre class="highlightjs highlight"><code class="language-scala hljs" data-lang="scala">@NitriteRepository
+trait PersonRepository extends CrudRepository[Person, String], JpaSpecificationExecutor[Person] {
+}</code></pre>
+</div>
+</div>
 <div class="paragraph">
 <p>You can then use <code>PredicateSpecification</code> and <code>QuerySpecification</code> methods (see shared guide for details):</p>
 </div>
@@ -5784,6 +6768,27 @@ Page&lt;Person&gt; findAll(PredicateSpecification&lt;Person&gt; spec, Pageable p
 Page&lt;Person&gt; findAll(QuerySpecification&lt;Person&gt; spec, Pageable pageable)</code></pre>
 </div>
 </div>
+<div class="listingblock multi-language-sample">
+<div class="content">
+<pre class="highlightjs highlight"><code class="language-scala hljs" data-lang="scala">import java.util.{List as JList, Optional}
+
+  override def findOne(spec: PredicateSpecification[Person]): Optional[Person]
+
+  override def findOne(spec: QuerySpecification[Person]): Optional[Person]
+
+  override def findAll(spec: PredicateSpecification[Person]): JList[Person]
+
+  override def findAll(spec: QuerySpecification[Person]): JList[Person]
+
+  override def findAll(spec: PredicateSpecification[Person], sort: Sort): JList[Person]
+
+  override def findAll(spec: QuerySpecification[Person], sort: Sort): JList[Person]
+
+  override def findAll(spec: PredicateSpecification[Person], pageable: Pageable): Page[Person]
+
+  override def findAll(spec: QuerySpecification[Person], pageable: Pageable): Page[Person]</code></pre>
+</div>
+</div>
 <div class="paragraph">
 <p>And execute the specifications from application code:</p>
 </div>
@@ -5819,6 +6824,21 @@ def countAgeLess30NotDenis = personRepository.count(ageIsLessThan(30).and(not(na
 def people = personRepository.findAll(where(nameEquals("Denis").or(nameEquals("Josh"))))</code></pre>
 </div>
 </div>
+<div class="listingblock multi-language-sample">
+<div class="content">
+<pre class="highlightjs highlight"><code class="language-scala hljs" data-lang="scala">import scala.jdk.OptionConverters.*
+
+    val denis = personRepository.findOne(nameEquals("Denis")).toScala
+
+    val countAgeLess30 = personRepository.count(ageIsLessThan(30))
+
+    val countAgeLess20 = personRepository.count(ageIsLessThan(20))
+
+    val countAgeLess30NotDenis = personRepository.count(ageIsLessThan(30).and(not(nameEquals("Denis"))))
+
+    val people = personRepository.findAll(where(nameEquals("Denis").or(nameEquals("Josh"))))</code></pre>
+</div>
+</div>
 <div class="sect1">
 <h2 id="_sorting_and_pagination">Sorting and Pagination</h2>
 <div class="sectionbody">
@@ -5852,6 +6872,17 @@ def people = personRepository.findAll(where(nameEquals("Denis").or(nameEquals("J
     Page&lt;Person&gt; findAll(Pageable pageable)</code></pre>
 </div>
 </div>
+<div class="listingblock multi-language-sample">
+<div class="content">
+<pre class="highlightjs highlight"><code class="language-scala hljs" data-lang="scala">import java.util.{List as JList, Optional}
+
+  // Sorting with Sort
+  def findAll(sort: Sort): JList[Person]
+
+  // Pagination with Pageable
+  def findAll(pageable: Pageable): Page[Person]</code></pre>
+</div>
+</div>
 <div class="paragraph">
 <p>The <code>findAll(Specification, Pageable)</code> method returns a <code>Page&lt;T&gt;</code> with pagination metadata. You can create a <code>Pageable</code> with sorting:</p>
 </div>
@@ -5877,6 +6908,13 @@ def people = personRepository.findAll(where(nameEquals("Denis").or(nameEquals("J
         def pageable = Pageable.from(0, 10, Sort.of(Sort.Order.asc('name')))
         def page = personRepository.findAll(ageIsLessThan(30), pageable)
     }</code></pre>
+</div>
+</div>
+<div class="listingblock multi-language-sample">
+<div class="content">
+<pre class="highlightjs highlight"><code class="language-scala hljs" data-lang="scala">  def sortingAndPagination(): Unit =
+    val pageable = Pageable.from(0, 10, Sort.of(Sort.Order.asc("name")))
+    val page = personRepository.findAll(ageIsLessThan(30), pageable)</code></pre>
 </div>
 </div>
 <div class="paragraph">
@@ -5975,6 +7013,13 @@ def people = personRepository.findAll(where(nameEquals("Denis").or(nameEquals("J
 }</code></pre>
 </div>
 </div>
+<div class="listingblock multi-language-sample">
+<div class="content">
+<pre class="highlightjs highlight"><code class="language-scala hljs" data-lang="scala">def authorNameEquals(name: String): PredicateSpecification[Book] =
+  (root, criteriaBuilder) =&gt;
+    criteriaBuilder.equal(root.get[Author]("author").get[String]("name"), name)</code></pre>
+</div>
+</div>
 <div class="paragraph">
 <p>This example filters books by their author&#8217;s name using <code>root.get("author").get("name")</code>. Nitrite automatically:</p>
 </div>
@@ -6028,6 +7073,12 @@ The <code>author</code> field in <code>Book</code> must be annotated with <code>
 <div class="content">
 <pre class="highlightjs highlight"><code class="language-groovy hljs" data-lang="groovy">    // Find authors by their book's title (reverse lookup on ONE_TO_MANY)
     Author findByBooksTitle(String title)</code></pre>
+</div>
+</div>
+<div class="listingblock multi-language-sample">
+<div class="content">
+<pre class="highlightjs highlight"><code class="language-scala hljs" data-lang="scala">  // Find authors by their book's title (reverse lookup on ONE_TO_MANY)
+  def findByBooksTitle(title: String): Optional[Author]</code></pre>
 </div>
 </div>
 <div class="paragraph">
@@ -6124,6 +7175,11 @@ long updateAll(UpdateSpecification&lt;Person&gt; spec);</code></pre>
 long updateAll(UpdateSpecification&lt;Person&gt; spec)</code></pre>
 </div>
 </div>
+<div class="listingblock multi-language-sample">
+<div class="content">
+<pre class="highlightjs highlight"><code class="language-scala hljs" data-lang="scala">override def updateAll(spec: UpdateSpecification[Person]): Long</code></pre>
+</div>
+</div>
 <div class="paragraph">
 <p>Updating specific properties can be done using <code>jakarta.persistence.criteria.CriteriaUpdate</code>:</p>
 </div>
@@ -6140,6 +7196,11 @@ long updateAll(UpdateSpecification&lt;Person&gt; spec)</code></pre>
 <div class="listingblock multi-language-sample">
 <div class="content">
 <pre class="highlightjs highlight"><code class="language-groovy hljs" data-lang="groovy">query.set(root.get('name'), newName)</code></pre>
+</div>
+</div>
+<div class="listingblock multi-language-sample">
+<div class="content">
+<pre class="highlightjs highlight"><code class="language-scala hljs" data-lang="scala">query.set(root.get[String]("name"), newName)</code></pre>
 </div>
 </div>
 <div class="paragraph">
@@ -6226,6 +7287,29 @@ long updateAll(UpdateSpecification&lt;Person&gt; spec)</code></pre>
 }</code></pre>
 </div>
 </div>
+<div class="listingblock multi-language-sample">
+<div class="content">
+<pre class="highlightjs highlight"><code class="language-scala hljs" data-lang="scala">object PersonRepository:
+
+  object Specifications:
+
+    def nameEquals(name: String): PredicateSpecification[Person] =
+      (root, criteriaBuilder) =&gt; criteriaBuilder.equal(root.get[String]("name"), name)
+
+    def ageIsLessThan(age: Int): PredicateSpecification[Person] =
+      (root, criteriaBuilder) =&gt; criteriaBuilder.lessThan(root.get[Integer]("age"), age)
+
+    def setNewName(newName: String): UpdateSpecification[Person] =
+      (root, query, criteriaBuilder) =&gt;
+        query.set(root.get[String]("name"), newName)
+        null
+
+    def interestsContains(interest: String): PredicateSpecification[Person] =
+      (root, criteriaBuilder) =&gt;
+        criteriaBuilder.asInstanceOf[PersistentEntityCriteriaBuilder]
+          .arrayContains(root.get[String]("interests"), criteriaBuilder.literal(interest))</code></pre>
+</div>
+</div>
 <div class="paragraph">
 <p>Then combine them with predicate specifications:</p>
 </div>
@@ -6242,6 +7326,11 @@ long updateAll(UpdateSpecification&lt;Person&gt; spec)</code></pre>
 <div class="listingblock multi-language-sample">
 <div class="content">
 <pre class="highlightjs highlight"><code class="language-groovy hljs" data-lang="groovy">def recordsUpdated = personRepository.updateAll(setNewName("Steven").where(nameEquals("Denis")))</code></pre>
+</div>
+</div>
+<div class="listingblock multi-language-sample">
+<div class="content">
+<pre class="highlightjs highlight"><code class="language-scala hljs" data-lang="scala">val recordsUpdated = personRepository.updateAll(setNewName("Steven").where(nameEquals("Denis")))</code></pre>
 </div>
 </div>
 <div class="paragraph">
@@ -6307,6 +7396,13 @@ long deleteAll(PredicateSpecification&lt;Person&gt; spec)
 long deleteAll(DeleteSpecification&lt;Person&gt; spec)</code></pre>
 </div>
 </div>
+<div class="listingblock multi-language-sample">
+<div class="content">
+<pre class="highlightjs highlight"><code class="language-scala hljs" data-lang="scala">override def deleteAll(spec: PredicateSpecification[Person]): Long
+
+override def deleteAll(spec: DeleteSpecification[Person]): Long</code></pre>
+</div>
+</div>
 <div class="paragraph">
 <p>Then execute the delete specification:</p>
 </div>
@@ -6323,6 +7419,11 @@ long deleteAll(DeleteSpecification&lt;Person&gt; spec)</code></pre>
 <div class="listingblock multi-language-sample">
 <div class="content">
 <pre class="highlightjs highlight"><code class="language-groovy hljs" data-lang="groovy">def recordsDeleted = personRepository.deleteAll(where(nameEquals("Denis")))</code></pre>
+</div>
+</div>
+<div class="listingblock multi-language-sample">
+<div class="content">
+<pre class="highlightjs highlight"><code class="language-scala hljs" data-lang="scala">val recordsDeleted = personRepository.deleteAll(where(nameEquals("Denis")))</code></pre>
 </div>
 </div>
 
@@ -6411,6 +7512,14 @@ var location: Geometry? = null</code></pre>
 private Geometry location</code></pre>
 </div>
 </div>
+<div class="listingblock multi-language-sample">
+<div class="content">
+<pre class="highlightjs highlight"><code class="language-scala hljs" data-lang="scala">import scala.compiletime.uninitialized
+
+  @SpatialIndex
+  var location: Geometry = uninitialized</code></pre>
+</div>
+</div>
 </div>
 <div class="sect2">
 <h3 id="_geometry_types">Geometry Types</h3>
@@ -6497,6 +7606,21 @@ JTS Coordinate order is <strong>(longitude, latitude)</strong> or <strong>(x, y)
 }</code></pre>
 </div>
 </div>
+<div class="listingblock multi-language-sample">
+<div class="content">
+<pre class="highlightjs highlight"><code class="language-scala hljs" data-lang="scala">object GeometryTypesExample:
+
+  def main(args: Array[String]): Unit =
+    val factory = GeometryFactory()
+
+    // Create a Point - a single coordinate (x, y)
+    // IMPORTANT: JTS uses (longitude, latitude), NOT (latitude, longitude)
+    val nyc: Point = factory.createPoint(Coordinate(-74.0060, 40.7128))
+
+    // Use the geometry in your entity
+    // entity.location = nyc</code></pre>
+</div>
+</div>
 </div>
 <div class="sect2">
 <h3 id="_spatial_filters">Spatial Filters</h3>
@@ -6526,6 +7650,12 @@ fun findByLocationNearQuery(location: Geometry?, maxDistance: Double): List&lt;I
 <div class="content">
 <pre class="highlightjs highlight"><code class="language-groovy hljs" data-lang="groovy">@Query('{"location": {"$near": {"center": :location, "distance": :maxDistance}}}')
 List&lt;IndexedBook&gt; findByLocationNearQuery(Geometry location, double maxDistance)</code></pre>
+</div>
+</div>
+<div class="listingblock multi-language-sample">
+<div class="content">
+<pre class="highlightjs highlight"><code class="language-scala hljs" data-lang="scala">@Query("""{"location": {"$near": {"center": :location, "distance": :maxDistance}}}""")
+def findByLocationNearQuery(location: Geometry, maxDistance: Double): List[IndexedBook]</code></pre>
 </div>
 </div>
 <div class="paragraph">
@@ -6599,6 +7729,26 @@ List&lt;IndexedBook&gt; findByLocationNearQuery(Geometry location, double maxDis
 }</code></pre>
 </div>
 </div>
+<div class="listingblock multi-language-sample">
+<div class="content">
+<pre class="highlightjs highlight"><code class="language-scala hljs" data-lang="scala">object SpatialExample:
+
+  def main(args: Array[String]): Unit =
+    scala.util.Using.resource(ApplicationContext.run()) { ctx =&gt;
+      val repository = ctx.getBean(classOf[IndexedBookRepository])
+      val factory = GeometryFactory()
+
+      // Create a point for Maine, USA (longitude, latitude order!)
+      // IMPORTANT: JTS uses (x, y) = (longitude, latitude), NOT (latitude, longitude)
+      val maine = factory.createPoint(Coordinate(-69.0, 45.0))
+
+      // Find books within 100km of Maine
+      val nearResults = repository.findByLocationNear(maine, 100000)
+
+      println(s"Near results: ${nearResults.size}")
+    }</code></pre>
+</div>
+</div>
 </div>
 <div class="sect3">
 <h4 id="_within_find_objects_within_a_geometry">$within - Find Objects Within a Geometry</h4>
@@ -6623,6 +7773,12 @@ fun findByLocationWithin(area: Geometry?): List&lt;IndexedBook&gt;</code></pre>
 <div class="content">
 <pre class="highlightjs highlight"><code class="language-groovy hljs" data-lang="groovy">@Query('{"location": {"$within": :area}}')
 List&lt;IndexedBook&gt; findByLocationWithin(Geometry area)</code></pre>
+</div>
+</div>
+<div class="listingblock multi-language-sample">
+<div class="content">
+<pre class="highlightjs highlight"><code class="language-scala hljs" data-lang="scala">@Query("""{"location": {"$within": :area}}""")
+def findByLocationWithin(area: Polygon): List[IndexedBook]</code></pre>
 </div>
 </div>
 <div class="paragraph">
@@ -6714,6 +7870,32 @@ List&lt;IndexedBook&gt; findByLocationWithin(Geometry area)</code></pre>
 }</code></pre>
 </div>
 </div>
+<div class="listingblock multi-language-sample">
+<div class="content">
+<pre class="highlightjs highlight"><code class="language-scala hljs" data-lang="scala">object WithinExample:
+
+  def main(args: Array[String]): Unit =
+    scala.util.Using.resource(ApplicationContext.run()) { ctx =&gt;
+      val repository = ctx.getBean(classOf[IndexedBookRepository])
+      val factory = GeometryFactory()
+
+      // Create a bounding box (polygon) around Maine
+      // Coordinates must be in (longitude, latitude) order
+      val maineBox = factory.createPolygon(Array(
+        Coordinate(-71.0, 43.0), // Southwest corner
+        Coordinate(-67.0, 43.0), // Southeast corner
+        Coordinate(-67.0, 47.0), // Northeast corner
+        Coordinate(-71.0, 47.0), // Northwest corner
+        Coordinate(-71.0, 43.0) // Close the ring
+      ))
+
+      // Find books within the bounding box
+      val withinResults = repository.findByLocationWithin(maineBox)
+
+      println(s"Within results: ${withinResults.size}")
+    }</code></pre>
+</div>
+</div>
 </div>
 <div class="sect3">
 <h4 id="_intersects_find_objects_intersecting_a_geometry">$intersects - Find Objects Intersecting a Geometry</h4>
@@ -6738,6 +7920,12 @@ fun findByLocationIntersects(geometry: Geometry?): List&lt;IndexedBook&gt;</code
 <div class="content">
 <pre class="highlightjs highlight"><code class="language-groovy hljs" data-lang="groovy">@Query('{"location": {"$intersects": :geometry}}')
 List&lt;IndexedBook&gt; findByLocationIntersects(Geometry geometry)</code></pre>
+</div>
+</div>
+<div class="listingblock multi-language-sample">
+<div class="content">
+<pre class="highlightjs highlight"><code class="language-scala hljs" data-lang="scala">@Query("""{"location": {"$intersects": :geometry}}""")
+def findByLocationIntersects(geometry: LineString): List[IndexedBook]</code></pre>
 </div>
 </div>
 <div class="paragraph">
@@ -6820,6 +8008,29 @@ List&lt;IndexedBook&gt; findByLocationIntersects(Geometry geometry)</code></pre>
 }</code></pre>
 </div>
 </div>
+<div class="listingblock multi-language-sample">
+<div class="content">
+<pre class="highlightjs highlight"><code class="language-scala hljs" data-lang="scala">object IntersectsExample:
+
+  def main(args: Array[String]): Unit =
+    scala.util.Using.resource(ApplicationContext.run()) { ctx =&gt;
+      val repository = ctx.getBean(classOf[IndexedBookRepository])
+      val factory = GeometryFactory()
+
+      // Create a line that crosses Maine
+      // Coordinates must be in (longitude, latitude) order
+      val line = factory.createLineString(Array(
+        Coordinate(-70.0, 44.0),
+        Coordinate(-68.0, 46.0)
+      ))
+
+      // Find books whose location intersects the line
+      val intersectsResults = repository.findByLocationIntersects(line)
+
+      println(s"Intersects results: ${intersectsResults.size}")
+    }</code></pre>
+</div>
+</div>
 <div class="paragraph">
 <p>Derived spatial repository methods are translated to the same Nitrite spatial filter operations. If <code>micronaut-data-nitrite-spatial</code> is missing at runtime, spatial filter creation fails with a data access error instead of silently returning all documents.</p>
 </div>
@@ -6898,6 +8109,23 @@ List&lt;IndexedBook&gt; findByLocationGeoWithin(Geometry area)
 List&lt;IndexedBook&gt; findByLocationIntersects(Geometry geometry)
 
 List&lt;IndexedBook&gt; findByLocationGeoIntersects(Geometry geometry)</code></pre>
+</div>
+</div>
+<div class="listingblock multi-language-sample">
+<div class="content">
+<pre class="highlightjs highlight"><code class="language-scala hljs" data-lang="scala">def findByLocationNear(location: Geometry, maxDistance: Double): List[IndexedBook]
+
+// Books within a geometry using the spatial $within filter
+@Query("""{"location": {"$within": :area}}""")
+def findByLocationWithin(area: Polygon): List[IndexedBook]
+
+def findByLocationGeoWithin(area: Geometry): List[IndexedBook]
+
+// Books intersecting a geometry using the spatial $intersects filter
+@Query("""{"location": {"$intersects": :geometry}}""")
+def findByLocationIntersects(geometry: LineString): List[IndexedBook]
+
+def findByLocationGeoIntersects(geometry: Geometry): List[IndexedBook]</code></pre>
 </div>
 </div>
 <div class="paragraph">
@@ -6993,6 +8221,39 @@ fun testDerivedSpatialQueries() {
     repository.findByLocationGeoWithin(nycBox).size() == 1
     repository.findByLocationGeoIntersects(crossingNyc).any { it.title == "NYC Guide" }
 }</code></pre>
+</div>
+</div>
+<div class="listingblock multi-language-sample">
+<div class="content">
+<pre class="highlightjs highlight"><code class="language-scala hljs" data-lang="scala">import scala.jdk.CollectionConverters.*
+
+  @Test
+  def testDerivedSpatialQueries(): Unit =
+    val factory = GeometryFactory()
+    val nyc = factory.createPoint(Coordinate(-74.0060, 40.7128))
+    val boston = factory.createPoint(Coordinate(-71.0589, 42.3601))
+
+    val nycBook = IndexedBook("NYC Guide", 100)
+    nycBook.location = nyc
+    val bostonBook = IndexedBook("Boston Guide", 80)
+    bostonBook.location = boston
+    indexedBookRepository.saveAll(List(nycBook, bostonBook).asJava)
+
+    val nycBox = factory.createPolygon(Array(
+      Coordinate(-74.5, 40.5),
+      Coordinate(-73.5, 40.5),
+      Coordinate(-73.5, 41.0),
+      Coordinate(-74.5, 41.0),
+      Coordinate(-74.5, 40.5)
+    ))
+    val crossingNyc = factory.createLineString(Array(
+      Coordinate(-75.0, 40.0),
+      nyc.getCoordinate
+    ))
+
+    assertTrue(indexedBookRepository.findByLocationNear(nyc, 0.5).exists(_.title == "NYC Guide"))
+    assertEquals(1, indexedBookRepository.findByLocationGeoWithin(nycBox).size)
+    assertTrue(indexedBookRepository.findByLocationGeoIntersects(crossingNyc).exists(_.title == "NYC Guide"))</code></pre>
 </div>
 </div>
 </div>
@@ -7258,6 +8519,80 @@ class IntersectsExample {
         }
     }
 }
+// end::intersects-usage[]</code></pre>
+</div>
+</div>
+<div class="listingblock multi-language-sample">
+<div class="content">
+<pre class="highlightjs highlight"><code class="language-scala hljs" data-lang="scala">package example
+
+import io.micronaut.context.ApplicationContext
+import org.locationtech.jts.geom.{Coordinate, GeometryFactory}
+
+// tag::near-usage[]
+object SpatialExample:
+
+  def main(args: Array[String]): Unit =
+    scala.util.Using.resource(ApplicationContext.run()) { ctx =&gt;
+      val repository = ctx.getBean(classOf[IndexedBookRepository])
+      val factory = GeometryFactory()
+
+      // Create a point for Maine, USA (longitude, latitude order!)
+      // IMPORTANT: JTS uses (x, y) = (longitude, latitude), NOT (latitude, longitude)
+      val maine = factory.createPoint(Coordinate(-69.0, 45.0))
+
+      // Find books within 100km of Maine
+      val nearResults = repository.findByLocationNear(maine, 100000)
+
+      println(s"Near results: ${nearResults.size}")
+    }
+// end::near-usage[]
+
+// tag::within-usage[]
+object WithinExample:
+
+  def main(args: Array[String]): Unit =
+    scala.util.Using.resource(ApplicationContext.run()) { ctx =&gt;
+      val repository = ctx.getBean(classOf[IndexedBookRepository])
+      val factory = GeometryFactory()
+
+      // Create a bounding box (polygon) around Maine
+      // Coordinates must be in (longitude, latitude) order
+      val maineBox = factory.createPolygon(Array(
+        Coordinate(-71.0, 43.0), // Southwest corner
+        Coordinate(-67.0, 43.0), // Southeast corner
+        Coordinate(-67.0, 47.0), // Northeast corner
+        Coordinate(-71.0, 47.0), // Northwest corner
+        Coordinate(-71.0, 43.0) // Close the ring
+      ))
+
+      // Find books within the bounding box
+      val withinResults = repository.findByLocationWithin(maineBox)
+
+      println(s"Within results: ${withinResults.size}")
+    }
+// end::within-usage[]
+
+// tag::intersects-usage[]
+object IntersectsExample:
+
+  def main(args: Array[String]): Unit =
+    scala.util.Using.resource(ApplicationContext.run()) { ctx =&gt;
+      val repository = ctx.getBean(classOf[IndexedBookRepository])
+      val factory = GeometryFactory()
+
+      // Create a line that crosses Maine
+      // Coordinates must be in (longitude, latitude) order
+      val line = factory.createLineString(Array(
+        Coordinate(-70.0, 44.0),
+        Coordinate(-68.0, 46.0)
+      ))
+
+      // Find books whose location intersects the line
+      val intersectsResults = repository.findByLocationIntersects(line)
+
+      println(s"Intersects results: ${intersectsResults.size}")
+    }
 // end::intersects-usage[]</code></pre>
 </div>
 </div>
